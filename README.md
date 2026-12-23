@@ -615,8 +615,19 @@ Releases: `make dist` builds the archives, `make check-install` checks the
 
 - GCRA as the limiter algorithm, with its Q2 rows (the interface, contract
   tests and Lua slot are in; the implementation is not).
+- Next, in this order (PLAN.md, "Evolution round 3"):
+  - M14: whether the semantic cache's threshold survives another build of
+    the same embedding model. It sits at cosine 0.9989, and in a pilot an
+    int8 export moved the typical pair by 0.0067 (`make eval-cache-port`).
+  - M15: LiteLLM on the same machine, fake provider and load generator,
+    so the overhead has an outside number under the same protocol
+    (`make bench-outside`).
+  - M16: a page on GitHub Pages where the cache and the router, compiled
+    to WebAssembly, run in the visitor's browser.
 - A reranking stage for semantic hits: Q3 shows embeddings alone cannot
-  keep false hits under 1% at a useful hit rate on adversarial pairs.
+  keep false hits under 1% at a useful hit rate on adversarial pairs. A
+  word-order and overlap gate looked promising on PAWS after the fact and
+  removes the hits on freer paraphrases; it needs a tuning split first.
 - Budget spend lost to a killed replica, searched (M11) and closed where
   the store can close it (M12). M11's simulator found three ways a killed
   process loses money: spend it settled during an outage and had not yet
@@ -665,9 +676,6 @@ Releases: `make dist` builds the archives, `make check-install` checks the
   tokens would cover the first.
 - Q4 against Claude, and the router's Claude candidates (both need an API
   key; RESULTS.md lists the commands and the estimated cost).
-- Q1 with a LiteLLM arm on the same machine and fake provider, so the
-  overhead has an outside number beside it under the same protocol
-  (RESULTS.md, "Outside reference points", has only published figures).
 - Pass `traceparent` on to providers.
 - Accept tool-call arguments that are not JSON in OpenAI-format history (a
   cut-off call echoed back is refused today).
