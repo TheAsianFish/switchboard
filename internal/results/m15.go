@@ -320,7 +320,7 @@ func m15Checks(m *M15, q1 *Q1) []M11Check {
 	h2 := M11Check{Hypothesis: "Switchboard in the same limits stays within 0.2 ms of Q1's passthrough at p50 (200 req/s, non-streaming)", Measured: notRun, Held: "no"}
 	if r := m.row(armSwitchboard, false, 200); r != nil && q1 != nil && q1.Breakdown != nil {
 		if none := q1.Breakdown.Row("none"); none != nil && none.TotalP50.ok {
-			h2.Measured = fmt.Sprintf("%s ms against Q1's %s", r.Added50, none.TotalP50.Point())
+			h2.Measured = fmt.Sprintf("%s ms pooled (passes %s) against Q1's %s", r.Added50, r.Spread50, none.TotalP50.Point())
 			h2.Held = yesNo(r.Added50.ok && math.Abs(r.Added50.v-none.TotalP50.v) <= 0.2)
 		}
 	}

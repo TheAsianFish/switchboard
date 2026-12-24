@@ -214,7 +214,7 @@ first's).
 | Hypothesis (PLAN.md, M15) | Measured | Held |
 |---------------------------|----------|------|
 | One LiteLLM worker adds 3 to 12 ms at p50 and over 20 ms at p99 at 200 req/s, non-streaming | saturated: 30.1% of the schedule completed, on 1.01 cores | no |
-| Switchboard in the same limits stays within 0.2 ms of Q1's passthrough at p50 (200 req/s, non-streaming) | +0.21 [+0.18, +0.23] ms against Q1's +0.37 | yes |
+| Switchboard in the same limits stays within 0.2 ms of Q1's passthrough at p50 (200 req/s, non-streaming) | +0.21 [+0.18, +0.23] ms pooled (passes +0.05 to +0.42) against Q1's +0.37 | yes |
 | LiteLLM's own overhead header reports less than the client-side difference at every rate (p50) | less in 6 of 6 unsaturated cells; it reports 55% to 65% of the difference | yes |
 
 What it says:
@@ -2368,8 +2368,12 @@ comparisons. Sources were read on 2026-11-24 (Q3, Q5) and 2026-12-24 (Q1).
   its own page ([Benchmarks](https://docs.litellm.ai/docs/benchmarks))
   reports 1,170 requests per second with a 2 ms median and 8 ms p95 of
   overhead over four instances of four workers, read from its header with
-  PostgreSQL attached, and advises about 100 requests per second for a
-  four-worker pod with spend tracking on.
+  PostgreSQL attached. The same header reads 9.62 ms at p50 here at 10
+  requests per second; that gap is not explained, and their run was not
+  reproduced. Their newer per-pod test (v1.110.0, four workers, spend
+  tracking on, header again) is closer to this one: p99 overhead of 47 ms
+  at 100 requests per second and 651 ms at 200, about 50 per worker, and
+  advice to plan for about 100 per pod.
 - **Q3, false hits at a default threshold, beside MeanCache's measurement
   of GPTCache.** Gill et al., "MeanCache: User-Centric Semantic Caching
   for LLM Web Services" ([arXiv:2403.02694](https://arxiv.org/abs/2403.02694),

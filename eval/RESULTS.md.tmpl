@@ -2082,7 +2082,7 @@ with the run it sits beside, so each is a reference point and not a
 comparison: nothing in this file supports "faster than" or "better than"
 another project. Sources were read on 2026-11-24 (Q3, Q5) and 2026-12-24 (Q1).
 {{end}}
-{{with .M15}}- **Q1, gateway overhead, beside the LiteLLM proxy.** {{$l1 := .Cell "litellm-1" false 10.0}}{{$s1 := .Cell "switchboard" false 10.0}}{{$l5 := .Cell "litellm-1" false 50.0}}{{$s5 := .Cell "switchboard" false 50.0}}Measured here
+{{with .M15}}- **Q1, gateway overhead, beside the LiteLLM proxy.** {{$l1 := .Cell "litellm-1" false 10.0}}{{$l5 := .Cell "litellm-1" false 50.0}}{{$s5 := .Cell "switchboard" false 50.0}}Measured here
   by `make bench-outside` ("Beside the LiteLLM proxy" under Q1): with the
   same generator, fake provider and two CPUs, and every feature off,
   LiteLLM {{.Meta.LiteLLM.Version}} with one worker adds {{$l5.Added50}} ms at p50 at 50
@@ -2099,8 +2099,12 @@ another project. Sources were read on 2026-11-24 (Q3, Q5) and 2026-12-24 (Q1).
   its own page ([Benchmarks](https://docs.litellm.ai/docs/benchmarks))
   reports 1,170 requests per second with a 2 ms median and 8 ms p95 of
   overhead over four instances of four workers, read from its header with
-  PostgreSQL attached, and advises about 100 requests per second for a
-  four-worker pod with spend tracking on.
+  PostgreSQL attached. The same header reads {{$l1.Reported50}} ms at p50 here at 10
+  requests per second; that gap is not explained, and their run was not
+  reproduced. Their newer per-pod test (v1.110.0, four workers, spend
+  tracking on, header again) is closer to this one: p99 overhead of 47 ms
+  at 100 requests per second and 651 ms at 200, about 50 per worker, and
+  advice to plan for about 100 per pod.
 {{else}}- **Q1, gateway overhead, beside the LiteLLM proxy.** Not measured yet:
   `make bench-outside`.
 {{end}}- **Q3, false hits at a default threshold, beside MeanCache's measurement
