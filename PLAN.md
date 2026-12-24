@@ -962,6 +962,252 @@ flushed after a longer outage outlives; it now lives as long as the
 window's keys, with a test for that case. M13 names the
 `RETRY_INTERVAL` switch it adds to the chaos script.
 
+## Evolution round 3
+
+Rounds 1 and 2 spent seven milestones on the budget ledger and on Redis
+outages. Two things have had no second look since v1: the semantic cache's
+threshold (Q3), and the fact that every number in RESULTS.md compares
+Switchboard with itself ("Outside reference points" quotes three published
+figures and says none shares a protocol with the run beside it). The
+project also has nothing a visitor can try without Docker. This round
+plans the last three milestones: one for each of those.
+
+### Evidence (re-run on 2026-12-23, 4 vCPU, $0)
+
+| Command | Result |
+|---------|--------|
+| `make check` | green, lint 0 issues, 31 packages, 4 min 2 s on a cold build cache; no flaky test |
+| `make test-integration` | green against `redis:8`, 1 min 33 s |
+| `make ui-check` | green, 21 s |
+| `make eval-router` | `summary.json` and `frontier.svg` byte-identical; only the commit, date and hardware stamps move |
+| `GOOS=js GOARCH=wasm go build` of a `main` importing `internal/cache` and `internal/router` | builds and runs under Node (`router.Default()`, `cache.NewMemoryIndex`, `cache.SameNumbers`); 25.7 MB, 5.6 MB gzipped, because `internal/cache` imports go-redis and the telemetry packages |
+| pilot: 500 PAWS pairs through `Xenova/all-MiniLM-L6-v2` under Node (transformers.js), against the committed Ollama cosines in `sims-all-minilm-paws-wiki.json` | fp32 ONNX (90.4 MB): mean difference +0.00003, absolute difference p50 0.00001, p99 0.00032, max 0.00083, 0 of 500 pairs change side at 0.9989. int8 ONNX (23.0 MB): mean difference -0.0067, absolute p50 0.0067, p99 0.022, 51 of 500 change side |
+| review probe: int8 again, on x86 with VNNI | the same 500-pair recipe gives 47 changes of side one text at a time. Batching 32 texts instead moves the cosines by up to 0.031 (p99 0.019), because dynamic quantisation takes its range from the whole batch; fp32 does not move. On 100 other pairs, the native runtime and `onnxruntime-web`'s wasm runtime disagree by 0.0085 at p99 on the same int8 file |
+| LiteLLM's public image against `switchboard fake-provider` | version 1.115.0 refuses to start without a master key; with one it answers streaming and non-streaming requests in the OpenAI format, and `x-litellm-overhead-duration-ms` is present on both. The first request after a start reports 194 ms, so the arm needs its warm-up |
+
+Not re-run: the compose benchmarks and chaos runs (no code has changed
+since their committed runs) and the evals that need Ollama.
+
+The pilot's 500 pairs are not a random sample: 300 were taken within 0.003
+of the threshold and 200 spread over the set, so its counts are a reason
+to run the experiment and not a result.
+
+What the numbers and the code say:
+
+- **The threshold lives in the fourth decimal.** The gateway ships
+  `nomic-embed-text` at cosine 0.9989, and Q3's rule picks the same value
+  for `all-minilm`, the model small enough for a browser and the one this
+  round tests. In the committed `all-minilm` PAWS similarities,
+  399 of 8,000 pairs (89 of them negatives) lie within 0.001 of it, against
+  157 pairs at or above it (127 positives, 30 negatives; 27 negatives with
+  the number guard). Moving the threshold down by 0.0005 doubles the false
+  hits (60 of 4,464 with the guard, 1.3%). Q3 calibrated that number on one
+  build of each model, Ollama's, and nothing in the repository says what
+  happens to it under another build of the same weights. The pilot says
+  an fp32 export agrees with Ollama to well inside the margin and an int8
+  export does not: it moves the typical pair by six times the margin.
+  The review probe adds that an int8 cosine also depends on the batch and
+  on the runtime, so "the int8 build" is not one build.
+- **A cache does not move p99 until almost everything hits.** In Q6's
+  committed main stream (`eval/results/q6-chaos/main.jsonl.gz`) exact hits
+  have a time to first token of 1.10 ms at p50 and 1.89 ms at p99
+  (6,113 requests) and misses 21.89 and 23.14 ms (14,623); over all
+  requests p99 is 23.19 ms, the misses' own. There is no recorded pair of
+  runs with the cache off and on over the same prompts.
+- **The only same-protocol outside comparison the project can make for
+  free is still under To measure.** LiteLLM's proxy image is public
+  (`ghcr.io/berriai/litellm`), the fake provider speaks the OpenAI format
+  it expects, and `switchboard bench` already drives any OpenAI-format
+  endpoint.
+- **The router's weights cannot take a browser embedder's vector.**
+  `internal/router/weights.json` is 9 cheap features plus 768
+  `nomic-embed-text` dimensions per candidate; a 384-dimension MiniLM
+  vector does not fit, and `weights.go` checks.
+
+### New milestones
+
+**M14. Is the cache's threshold a property of the model, or of the build?**
+
+- *Question.* Does the threshold Q3 calibrated on Ollama's `all-minilm`
+  keep its false-hit bound and its hit rate when the same weights run as
+  an fp32, fp16 or int8 ONNX export, and if not, does re-deriving the
+  threshold on that build recover the operating point?
+- *Hypotheses, written before the run.*
+  - H14.1: Ollama against itself (a fresh embedding of the same texts
+    against the committed similarities) differs by at most 0.00001 at p99.
+    This is the noise floor the other arms are read against.
+  - H14.2: fp32 differs from Ollama by under 0.0005 at p99 over all 8,829
+    pairs, and at 0.9989 with the number guard its PAWS false-hit rate
+    stays at or under 1% with a hit rate inside Q3's interval (3.0 to
+    4.3%).
+  - H14.3: int8 at 0.9989 keeps the false-hit bound and loses the cache:
+    its PAWS hit rate falls under 1%, because the shift is downwards.
+  - H14.4, the one that can go either way: at its own threshold, chosen by
+    Q3's rule (the largest hit rate whose false-hit rate has a Wilson
+    upper bound at or under 1%), int8 serves under half of fp32's PAWS hit
+    rate. If the quantisation error were one shift shared by every pair,
+    recalibration would recover everything; the pilot's spread (p99 three
+    times the median) says it is not.
+  - H14.5: the int8 file in the native runtime and in wasm differs by more
+    than 0.001 at p99, so a threshold derived on one does not carry its
+    bound to the other; fp32 differs by under 0.0001. (The review probe
+    already points this way on 100 pairs; the full sets decide.)
+  - fp16 has no pilot; no prediction, it is reported.
+- *Method.* `make eval-cache-port`. A small Node script (pinned
+  transformers.js, `onnxruntime-web`'s wasm backend set explicitly because Node
+  defaults to the native one, model revision and file sha256 pinned and
+  recorded, one text per call as a browser sends them) embeds the 6,431 PAWS
+  texts and the GSM8K pair texts with each export and writes
+  `sims-<build>-<set>.json` in the format `switchboard eval cache` already
+  reads; the Ollama arm runs in Docker. fp32 and int8 run a second time in the
+  native runtime for H14.5. The existing sweep in `internal/cacheeval` then
+  runs on each build, with one change: its 0.0001 steps start at 0.99 today and
+  0.0025 steps lie below, which would hand int8, whose cosines sit about 0.007
+  lower, a coarser threshold than fp32 and bias H14.4. For this eval the fine
+  grid starts at 0.95; Q3's grid and summary stay as they are. The claim is
+  limited to MiniLM: the shipped `nomic-embed-text` is not re-exported here,
+  and RESULTS.md says so. Raw files in `eval/results/m14-cache-port/`, with
+  every pair's difference from the committed Ollama cosine.
+- *Rule for the showcase, fixed now.* The page (M16) runs the smallest
+  export whose PAWS hit rate at its own threshold is inside fp32's 95%
+  interval, at that export's threshold, and its smoke test checks fixed
+  pairs against this run's cosines. If only fp32 qualifies, the page uses
+  int8 at int8's own wasm threshold and shows the hit rate it gives up: a
+  90 MB download is not a demo.
+- *Also recorded here, because M16 replays it.* `make bench-cache-trace`:
+  two streaming `switchboard bench -samples -repeat 0.3` runs with one
+  seed through one gateway and the fake provider, the exact cache off and
+  on, 200 requests per second for 60 s, into
+  `eval/results/m14-cache-trace/`. The prediction is arithmetic and is
+  labelled so: p99 within 0.5 ms of the cache-off run, the mean lower by
+  the hit share times the gap between a hit and a miss. RESULTS.md prints
+  beside it, as a derivation from Q1's embedding cost and Q3's hit rate
+  and not as a measurement, how slow a provider's first token must be
+  before the semantic layer's lookup pays for itself.
+- *Done when.* RESULTS.md has a section with the difference distribution per
+  build and between the two runtimes, the rates at 0.9989 and at each build's
+  own threshold with intervals, file sizes, each hypothesis marked held or
+  failed, the cache-off and cache-on percentiles, and the example config says
+  the threshold belongs to an embedder build.
+
+**M15. What does LiteLLM add on the same machine?**
+
+- *Question.* Under Q1's own protocol (the same fake provider, the same
+  open-loop generator, the same machine), what does the LiteLLM proxy add
+  to a request, beside Switchboard's passthrough?
+- *Hypotheses.* At 200 requests per second, non-streaming, LiteLLM with
+  one worker adds between 3 and 12 ms at p50 and over 20 ms at p99;
+  Switchboard in the same container limits stays within 0.2 ms of Q1's
+  +0.37 ms at p50. LiteLLM's own `x-litellm-overhead-duration-ms` header
+  reports less than the client-side difference at every rate.
+- *Method.* `make bench-outside`: arms `direct`, `switchboard` and
+  `litellm`, each gateway in a container on the same two-CPU set with
+  host networking, one gateway running at a time, the generator and the
+  fake provider on the other two CPUs in every arm; LiteLLM from a pinned
+  image digest with no database and callbacks off, a throwaway master key
+  (the image refuses to start without one) matched by a key on
+  Switchboard, its config committed, run with one worker and with
+  the worker count its documentation recommends for those CPUs.
+  Passthrough only, streaming and non-streaming, at 50 and 200 requests
+  per second (500 if both hold it), three passes with the arm order
+  rotated. `switchboard bench` gains a flag that records one named
+  response header per request, so LiteLLM's own figure sits beside the
+  client-side one. An arm that completes under 99% of its schedule or
+  returns errors is reported as saturated at that rate, not as an
+  overhead.
+- *Done when.* RESULTS.md's Q1 has the three-arm table with intervals,
+  CPU and memory per arm; "Outside reference points" replaces the quoted
+  LiteLLM paragraph with the measured one and says where it is still
+  unfair (versions, configuration, one machine); the To measure item is
+  gone; each hypothesis is marked. A result where LiteLLM is level or
+  ahead is reported as it is.
+
+**M16. A page where the cache and the router run in the visitor's browser.**
+
+- *What it is.* `site/`, a static page (Vite, TypeScript `strict`, no
+  backend, no keys, no trackers) deployed to GitHub Pages by the
+  repository's own workflow and linked from the README's first line with
+  a screenshot.
+- *The interaction.* `internal/cache` and `internal/router` compiled with
+  `GOOS=js GOARCH=wasm` behind a small `main` under `site/wasm/`.
+  - Cache: the visitor fills the cache with a prompt and sends another
+    (preloaded: PAWS and GSM8K pairs from the committed sets that fool a
+    0.95 threshold). The preloaded pairs carry the vectors M14's wasm
+    run computed, so the slider responds as soon as the page loads; the
+    model is downloaded, with its size and progress shown, only when the
+    visitor types their own prompt. The browser then embeds both with the
+    export M14 chose;
+    `cache.Lookup` over `MemoryKV` and `MemoryIndex` decides. The page
+    shows hit or miss, the cosine and the number guard's verdict. A
+    threshold slider re-runs the lookup and shows, for that threshold,
+    the hit and false-hit rates M14 measured for this build with their
+    intervals.
+  - Router: the shipped weights need `nomic-embed-text` vectors, so the
+    router runs on committed eval questions with their committed
+    embeddings, not on typed text, and the page says so. The visitor
+    picks a question and moves the quality target; `Weights.Choose`
+    decides; the page shows each model's recorded answer, whether it was
+    right, and the cost.
+  - Recorded trace: M14's cache-off and cache-on runs as two
+    time-to-first-token distributions with p50, mean and p99, labelled as
+    a recording with its hardware and commit.
+  - Headline: passthrough overhead beside LiteLLM's from M15, and the
+    cache's operating point beside MeanCache's measurement of GPTCache,
+    the second labelled as a different protocol.
+- *Rules.* Every number on the page is read from files that
+  `make site-data` generates from `eval/results/`; none is typed. The
+  model file is fetched at build time at M14's pinned revision, checked
+  against its sha256 and published with the site. The wasm binary's size
+  is recorded; trimming it is limited to build tags on the Redis and
+  exporter files and is dropped if it touches the server build.
+- *Tests.* `make site-check`: typecheck, lint, and a Playwright smoke test
+  against the built site that sends a preloaded adversarial pair and sees a hit
+  at 0.95 and a miss at the calibrated threshold, checks ten fixed pairs'
+  cosines, embedded in the page by the real model, against M14's committed wasm
+  values within 0.0005 (a larger gap means the build is not portable between
+  machines either, and the page then says so), moves the router's target and
+  sees the choice change. It runs in CI only on changes under `site/` or its
+  data.
+- *Deploy.* `pages.yml`: pushes to `main` that touch `site/` or its data,
+  `timeout-minutes` set, `GITHUB_TOKEN` with `pages: write` only, skipped
+  with a notice while the repository is private.
+- *Order.* After M14 and M15. If M15 is not merged by 2027-01-02, M16 is
+  built first with the published LiteLLM figure labelled as quoted, and
+  M15 replaces it through `make site-data`. The page is due 2027-01-08.
+
+### Changed at review
+
+The pilot was repeated and its int8 arm turned out to depend on two things
+the first draft did not control. M14 now embeds one text per call in the
+runtime a browser uses, measures the native runtime beside it (H14.5), and
+sweeps finely where int8's cosines lie. The text no longer implies that the
+shipped embedder is `all-minilm`. M15 fixes which CPUs the generator and
+provider use. M16's preloaded pairs work before any model download.
+
+### Considered and not chosen
+
+- **The cache's effect on latency as its own milestone** (off, exact and
+  semantic arms over repeat shares). The outcome is set by the repeat
+  share chosen: at 30% hits p99 is the misses' p99 by construction. Kept
+  as the two recorded runs in M14.
+- **A verifier stage for semantic hits** (reject pure reorders, require a
+  token-level longest common subsequence). A post hoc look at the
+  committed PAWS test pairs lifted the hit rate from about 7% to about 22%
+  at the same false-hit bound, but the same gate removes the GSM8K
+  paraphrase hits (their median overlap is 0.63), a rule with no
+  embedding at all did as well as the embedder on PAWS, and PAWS is built
+  from word swaps, so such a gate mostly detects PAWS. Tuning it honestly
+  needs a split the repository does not have. It stays on the roadmap.
+- **Re-labelling the router's MMLU questions under shuffled options.**
+  Two hours of local inference would say how much of the oracle is luck;
+  it would not move Q5's conclusion.
+- **False hits in a filled cache.** Among the 600 router questions the
+  nearest neighbour's cosine is at most 0.938, so at 0.9989 unrelated
+  prompts do not collide; the per-pair rates already cover the
+  near-duplicates that do. Rejected in rounds 1 and 2 for other reasons.
+- **Routing typed prompts on the page** with weights refitted for a
+  browser embedder: a second router that the gateway does not ship.
+
 ## Milestones
 
 Changes made while building:
@@ -1588,3 +1834,6 @@ Changes made while building:
 - [x] M11: Is the list of ways a budget loses spend complete — a seeded fault-schedule simulator for the budget ledger (`switchboard eval budget-sim`, `make sim-budget SEEDS=100000`): three `budget.Degrading` over the Redis ledger on one `miniredis` with a fake clock and a fault-injecting store connection (reserve, settle, store unreachable and back, replica process killed and restarted, a reply lost after the store applied it, clock steps past the hold TTL and the grace refill), schedules of at most 40 steps, a reference of two sums (provider billed, store `spent`) and the fault log, invariants checked at quiescence (I1 `spent` ≥ billed; I2 billed within the bound `degrade.go` documents; I3 `spent` > billed only after a lost reply), greedy shrinking, and classification by the rule fixed in PLAN.md; a 200-seed slice in `make check` adding under 5 s. Done when RESULTS.md holds, from the committed `eval/results/m11-budget-sim/`, the schedules run, the share of seeds that exercised each fault (each at least 10%), violations per invariant and class with the minimal schedule of each class printed, and the hypothesis answered (every I1 failure is "killed pending" or "expired hold", each shrinking to four steps or fewer; I2 and I3 hold on every seed; any "other" shown with its schedule and added to known problems); the planted bug (behind a test-only switch, one settle in a hundred releases its hold but adds nothing to `spent`) is found outside both classes; the limits of the claim (sequential schedules, seven faults, `miniredis`) are stated beside the result; and known problems cites the minimal schedules instead of the argument from the code.
 - [x] M12: An unsettled hold becomes spend, without charging anything twice — an expired hold charged at its held amount with a tombstone kept as long as the window's keys so a late settle corrects `spent` by actual minus held; pending spend that belongs to a hold on Redis keeps its reservation id so the flush settles that hold; the same in `memory.go` under the ledger contract tests, an integration test for expiry followed by a late settle, and a unit test where a hold settled on grace is flushed after an outage longer than two hold TTLs and charged once; `make chaos-orphan RUN=before|after` (the Q6 fleet, `reservation_ttl` 30 s, streamed budget requests of about 2 s, replica 2 killed at 40 s with Redis up, load stopped at 60 s, the provider's ledger reconciled against `spent` until 100 s), the before arm built from the commit before the fix. Done when RESULTS.md holds both arms with the requests in flight on the killed replica counted from the provider's ledger and each hypothesis answered (before: the gap after the TTL is positive and equals what the provider billed for those requests within one request; after: the gap is at most 0 and the over-count at most the held-minus-billed of those requests, reported as a multiple of what was billed at the chaos key's existing `max_tokens`), the flap schedule re-run into a scratch directory shows no reconciliation gap more negative than M8's committed one, `make sim-budget` shows the "expired hold" class gone, "killed pending" still found and the new over-count invariant holding on every seed, both raw results are committed, and the known-problems and roadmap entries on expired holds are replaced by the finding.
 - [x] M13: What makes an outage slow, and what keeps the fleet degraded after it — every store call that waits over 50 ms logged with its component (limiter, budget, cache lookup, cache fill); `make chaos-probe RUN=before|after` (M8's flap schedule into `eval/results/m13-outage/`), the before arm attributing every request over Q6's 363.52 ms line to a component and a burst; then one cache lookup per retry interval probing the store while the rest bypass, with a fake-clock unit test that only one lookup probes; `RETRY_INTERVAL=1s|250ms REDIS_PERSIST=everysec make chaos` (a new switch on the chaos script), three runs per arm. Done when RESULTS.md holds the slow requests per outage and per burst by component before and after, each hypothesis answered (the bursts at +1.5 s and +3 s are cache lookups and the burst at the cut is calls in flight; slow requests fall from about 108 to at most 25 per outage and from 865 to at most 200 in the run, with the phase p99 reported whether or not it moves; why an 8 s outage has three bursts and not eight, from the logs; degraded time after Redis is ready about 2.0 s → about 1.25 s at 250 ms, or M9's stacked-timers explanation withdrawn), the hit rate of repeats per arm, `retry_interval`'s default changed only under the rule in PLAN.md, raw results committed, and M9's known-problems entry rewritten from the measurement.
+- [ ] M14: Is the cache's threshold a property of the model, or of the build — `make eval-cache-port` embeds the Q3 pair sets with fp32, fp16 and int8 ONNX exports of all-MiniLM-L6-v2 in the wasm runtime under Node (pinned revision and sha256, one text per call), with fp32 and int8 again in the native runtime and with Ollama again as the noise floor, and runs the existing sweep on each with 0.0001 steps from 0.95; `make bench-cache-trace` records one seeded repeat-heavy load through the gateway with the exact cache off and on. Done when RESULTS.md holds the per-build difference from the committed cosines and the wasm-to-native difference, the hit and false-hit rates at 0.9989 and at each build's own threshold with intervals and file sizes, H14.1 to H14.5 marked, the two runs' time-to-first-token percentiles with the semantic layer's break-even printed as a derivation, and the example config says the threshold belongs to an embedder build.
+- [ ] M15: What LiteLLM adds on the same machine — `make bench-outside`: direct, Switchboard and the LiteLLM proxy (pinned image digest, no database, callbacks off, committed config, one worker and its documented worker count) on the same two CPUs, with the generator and the same fake provider on the other two, passthrough, 50 and 200 requests per second, three passes in rotated order; `switchboard bench` records LiteLLM's own overhead header beside the client-side difference; a saturated arm is reported as saturated. Done when RESULTS.md's Q1 has the three-arm table with intervals, CPU and memory, "Outside reference points" carries the measured comparison with what is still unfair, the To measure item is removed and each hypothesis is marked, whichever way the result falls.
+- [ ] M16: A page where the cache and the router run in the browser — `site/` (Vite, TypeScript strict) on GitHub Pages: `internal/cache` and `internal/router` compiled to WebAssembly; preloaded pairs respond before any model download, and typed prompts go through `cache.Lookup` with the browser embedder M14 chose; the visitor sees hit or miss, the cosine, the number guard and a threshold slider with M14's measured rates; `Weights.Choose` runs on committed eval questions and embeddings under a quality-target slider; M14's recorded cache-off and cache-on runs are replayed as labelled recordings; the overhead sits beside M15's LiteLLM number. Done when `make site-data` generates every number on the page from `eval/results/`, `make site-check` (typecheck, lint, Playwright against the built site: an adversarial pair hits at 0.95 and misses at the calibrated threshold, ten fixed pairs match M14's wasm cosines within 0.0005, the router's choice changes with the target) is green and runs in CI on site changes only, `pages.yml` deploys on pushes to `main` that touch the site or its data (skipped while the repository is private), and the README's first line links the page with a screenshot.
