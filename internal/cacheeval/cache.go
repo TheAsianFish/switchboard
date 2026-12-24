@@ -219,12 +219,18 @@ func embedAll(ctx context.Context, c cacheConfig, sets []string, info RunInfo, s
 
 // embedSet embeds each distinct text of the set once and scores every pair.
 func embedSet(ctx context.Context, e embed.Embedder, set string, pairs []Pair, batch int) (Sims, error) {
-	index := map[string]int{}
+	s, _, err := embedSetVectors(ctx, e, set, pairs, batch)
+	return s, err
+}
+
+// embedSetVectors is embedSet that also returns each text's vector.
+func embedSetVectors(ctx context.Context, e embed.Embedder, set string, pairs []Pair, batch int) (Sims, map[string][]float32, error) {
+	seen := map[string]bool{}
 	var texts []string
 	for _, p := range pairs {
 		for _, t := range []string{p.A, p.B} {
-			if _, ok := index[t]; !ok {
-				index[t] = len(texts)
+			if !seen[t] {
+				seen[t] = true
 				texts = append(texts, t)
 			}
 		}
@@ -234,7 +240,7 @@ func embedSet(ctx context.Context, e embed.Embedder, set string, pairs []Pair, b
 	for i := 0; i < len(texts); i += batch {
 		v, err := e.Embed(ctx, texts[i:min(i+batch, len(texts))])
 		if err != nil {
-			return Sims{}, fmt.Errorf("cache: embed %s with %s: %w", set, e.Model(), err)
+			return Sims{}, nil, fmt.Errorf("cache: embed %s with %s: %w", set, e.Model(), err)
 		}
 		vecs = append(vecs, v...)
 	}
@@ -242,16 +248,20 @@ func embedSet(ctx context.Context, e embed.Embedder, set string, pairs []Pair, b
 	if len(vecs) > 0 {
 		s.Dims = len(vecs[0])
 	}
+	byText := make(map[string][]float32, len(texts))
+	for i, t := range texts {
+		byText[t] = vecs[i]
+	}
 	for _, p := range pairs {
 		s.Pairs = append(s.Pairs, SimPair{
 			ID: p.ID, Same: p.Same,
-			Cos:          round6(embed.Cosine(vecs[index[p.A]], vecs[index[p.B]])),
+			Cos:          round6(embed.Cosine(byText[p.A], byText[p.B])),
 			Exact:        exactKey(p.A) == exactKey(p.B),
 			Norm:         normalise(p.A) == normalise(p.B),
 			NumbersEqual: cache.SameNumbers(p.A, p.B),
 		})
 	}
-	return s, nil
+	return s, byText, nil
 }
 
 // measureLatency times single-text calls, as a semantic lookup makes,

@@ -46,6 +46,9 @@ type SimPair struct {
 	Exact        bool `json:"exact"`
 	Norm         bool `json:"norm"`
 	NumbersEqual bool `json:"numbers_equal"`
+	// Diff is Cos minus the committed Q3 cosine of the same pair; only
+	// `switchboard eval cache-port` sets it.
+	Diff *float64 `json:"diff,omitempty"`
 }
 
 // Sims is the raw file for one model and one pair set.
@@ -55,9 +58,11 @@ type Sims struct {
 	Set   string `json:"set"`
 	Dims  int    `json:"dims"`
 	// EmbedSeconds is the wall time spent embedding the set's texts.
-	EmbedSeconds float64   `json:"embed_seconds"`
-	Texts        int       `json:"texts"`
-	Pairs        []SimPair `json:"pairs"`
+	EmbedSeconds float64 `json:"embed_seconds"`
+	Texts        int     `json:"texts"`
+	// Build is the embedder build of a `switchboard eval cache-port` arm.
+	Build *PortBuild `json:"build,omitempty"`
+	Pairs []SimPair  `json:"pairs"`
 }
 
 // Rate is a proportion with its Wilson 95% interval.

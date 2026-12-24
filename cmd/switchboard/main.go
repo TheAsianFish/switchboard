@@ -115,7 +115,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		if len(args) > 1 && args[1] == "router" {
 			return routereval.Main(ctx, args[2:], stdout, stderr)
 		}
-		if len(args) > 1 && (args[1] == "cache-data" || args[1] == "cache" || args[1] == "cache-index") {
+		if len(args) > 1 && (args[1] == "cache-data" || args[1] == "cache" || args[1] == "cache-index" || args[1] == "cache-port") {
 			return cacheeval.Main(ctx, args[1:], stdout, stderr)
 		}
 		_, _ = fmt.Fprintln(stderr, "usage: switchboard eval results|limits|budget|cache-data|cache|cache-index|router|hedge-ledger|stall|budget-sim [flags]")
