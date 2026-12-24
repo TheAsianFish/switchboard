@@ -78,7 +78,7 @@ func TestRenderReadme(t *testing.T) {
 		},
 		{
 			name: "nothing measured", setup: func(t *testing.T) string { return t.TempDir() }, golden: "readme-not-measured.golden",
-			want: []string{"| [Q1: gateway overhead](RESULTS.md#q1-gateway-overhead) | Not measured yet | `make bench` |"},
+			want: []string{"| [Q1: gateway overhead](RESULTS.md#q1-gateway-overhead) | Not measured yet | `make bench`, `make bench-outside` |"},
 		},
 		{
 			name: "passthrough without breakdown",
@@ -93,7 +93,7 @@ func TestRenderReadme(t *testing.T) {
 				writeJSON(t, filepath.Join(q1, "gateway-nonstream-50.json"), synthetic(false, 50, 20.75, 21.001, map[string]int{"ok": 3000}))
 				return dir
 			},
-			want: []string{"| Passthrough +0.50 ms p50 at 50 req/s (non-streaming); per-feature breakdown not measured yet | `make bench` |"},
+			want: []string{"| Passthrough +0.50 ms p50 at 50 req/s (non-streaming); per-feature breakdown not measured yet | `make bench`, `make bench-outside` |"},
 		},
 	}
 	for _, tt := range tests {

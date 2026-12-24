@@ -134,6 +134,73 @@ request sent before the load.
 - Cost: $0 (no paid API; the fake provider{{if and .Breakdown .Breakdown.Meta.Ollama}} and local Ollama{{end}} only).
 {{else}}
 Not measured yet. Run `make bench`, then `make results`.
+{{end}}{{with .M15}}
+**Beside the LiteLLM proxy.** The same question put to another gateway
+under the same protocol: `make bench-outside` (`eval/bench/outside.sh`),
+raw files in `eval/results/m15-outside/`. The arms are the generator
+straight to the fake provider, Switchboard with every feature off, and the
+[LiteLLM](https://github.com/BerriAI/litellm) proxy {{.Meta.LiteLLM.Version}}
+(image pinned by digest, config in `eval/bench/outside-litellm.yaml`: no
+database, no Redis, no response cache, no callbacks, the logging settings
+of its [production page](https://docs.litellm.ai/docs/proxy/prod)) with one
+worker and with two, one per CPU, which is that page's advice for a bare
+container. One gateway runs at a time, in a fresh container on CPUs
+{{.Meta.GatewayCPUs}} with {{.Meta.MemoryLimit}} of memory; the generator and the fake
+provider have CPUs {{.Meta.LoadCPUs}} in every arm. On this machine each pair is the two
+threads of one core ({{.Meta.Topology}}), so a gateway has
+one physical core. {{.Meta.Passes}} passes, the arm order rotated, {{.Window}} per run; the
+worst p99 send delay was {{.MaxSendDelayP99}} ms.
+
+Added is the arm minus direct over the pooled passes, with Q1's bootstrap
+interval over requests; "per pass" is the range of the {{.Meta.Passes}} passes' own
+differences, which shows the drift the interval does not. "Own header" is
+`x-litellm-overhead-duration-ms`, LiteLLM's time inside the proxy minus its
+provider call. CPU and peak memory are the container's cgroup's (peak
+memory includes page cache, so it is not the RSS of the tables above). A cell is saturated, and shows no overhead,
+if any pass completed under 99% of its schedule, returned an error, or
+ended with a queue still growing (last quarter's median over 1.5 times the
+first's).
+
+| Mode | Rate (req/s) | Arm | p50 (ms) | p99 (ms) | Added p50 (ms) | per pass | Added p99 (ms) | per pass | Own header p50 / p99 (ms) | CPU (cores) | CPU per request (ms) | Peak memory (MB) | Requests | Completed |
+|------|-------------:|-----|---------:|---------:|---------------:|----------|---------------:|----------|--------------------------:|------------:|---------------------:|-----------------:|---------:|----------:|
+{{- range .Rows}}
+| {{.Mode}} ({{.Metric}}) | {{.Rate}} | {{.Arm}} | {{.P50}} | {{.P99}} | {{if .Saturated}}saturated: {{.Saturated}}{{else if eq .Arm "direct"}}—{{else}}{{.Added50}}{{end}} | {{.Spread50}} | {{if or .Saturated (eq .Arm "direct")}}—{{else}}{{.Added99}}{{end}} | {{.Spread99}} | {{.Reported50}} / {{.Reported99}} | {{.Cores}} | {{.CPUPerRequest}} | {{.Memory}} | {{.Requests}} | {{.Completed}} |
+{{- end}}
+
+| Hypothesis (PLAN.md, M15) | Measured | Held |
+|---------------------------|----------|------|
+{{- range .Checks}}
+| {{.Hypothesis}} | {{.Measured}} | {{.Held}} |
+{{- end}}
+
+{{$l1 := .Cell "litellm-1" false 10.0}}{{$s1 := .Cell "switchboard" false 10.0}}{{$l5 := .Cell "litellm-1" false 50.0}}{{$t5 := .Cell "litellm-2" false 50.0}}{{$s5 := .Cell "switchboard" false 50.0}}{{$s2 := .Cell "switchboard" false 200.0}}{{$o2 := .Cell "litellm-1" false 200.0}}{{$t2 := .Cell "litellm-2" false 200.0}}{{$ts := .Cell "litellm-2" true 50.0 -}}
+What it says:
+
+- **The gap is CPU per request, not queueing.** At 10 requests per second,
+  where a request rarely meets another, LiteLLM adds {{$l1.Added50.Point}} ms at p50 and
+  spends {{$l1.CPUPerRequest}} ms of CPU on each; Switchboard adds {{$s1.Added50.Point}} ms and spends
+  {{$s1.CPUPerRequest}}. The added wait is about the size of the CPU cost.
+- **That cost sets the capacity.** One LiteLLM worker is one Python process
+  and used {{$o2.Cores}} cores at 200 requests per second while completing {{$o2.Completed}} of
+  them; two workers used {{$t2.Cores}} and completed {{$t2.Completed}}, less than twice as many,
+  as expected when the two CPUs are threads of one core. Switchboard held the rate on
+  {{$s2.Cores}} cores.
+- **A second worker buys capacity, not latency.** At 50 requests per second
+  two workers add {{$t5.Added50.Point}} ms at p50 against one worker's {{$l5.Added50.Point}}, and
+  {{$t5.Added99.Point}} against {{$l5.Added99.Point}} at p99.
+- **LiteLLM's own header sees just over half of it.** It reports {{$l1.Reported50}} ms at p50
+  where the client waits {{$l1.Added50.Point}}. By its source it is the time from the
+  proxy receiving the request to its response object, minus the recorded
+  provider call, so work after that object exists, and the proxy's own HTTP
+  client inside that call, are not in it. The remainder was not split
+  further.
+- **The queue rule mattered.** Two workers streaming at 50 requests per second
+  completed {{$ts.Completed}} of the schedule without an error, seconds late: the 99%
+  rule alone would have printed that as an overhead.
+
+Measured on {{.Date}} at commit `{{.Meta.Commit}}`, on {{.Hardware}}
+(as the generator, pinned to its half of the machine, sees it). Cost: $0.
+Command: `{{.Meta.Command}}`. LiteLLM image: `{{.Meta.LiteLLM.Image}}`.
 {{end}}
 ## Q2: shared limits and budgets across three replicas
 
@@ -2006,29 +2073,37 @@ Not measured yet. Start Ollama with `qwen2.5:0.5b`, run `make sdk-smoke`, then `
 
 Everything above compares Switchboard with itself: a direct call, an
 earlier commit, a baseline built here. This section sets three of the
-headline results beside the nearest published figure for the same question.
-None of the outside figures was re-run here, and none shares a protocol
+headline results beside the nearest outside figure for the same question.
+{{if .M15}}Q1's was measured here, under the same protocol; the other two are quoted
+from papers whose protocols differ, so they are reference points and not
+comparisons. Sources were read on 2026-11-24 (Q3, Q5) and 2026-12-24 (Q1).
+{{else}}None of the outside figures was re-run here, and none shares a protocol
 with the run it sits beside, so each is a reference point and not a
 comparison: nothing in this file supports "faster than" or "better than"
-another project. Sources were read on 2026-11-24.
-
-- **Q1, gateway overhead, beside LiteLLM's published benchmark.** LiteLLM's
-  documentation ([Benchmarks](https://docs.litellm.ai/docs/benchmarks))
-  reports the proxy's own overhead against a mock OpenAI endpoint under
-  Locust (1,000 users), read from its `x-litellm-overhead-duration-ms`
-  response header: 2 ms median, 8 ms p95 and 13 ms p99 on four instances
-  (4 vCPUs and 8 GB each) at 1,170 requests per second, and 12 ms median
-  and 43 ms p99 on two instances at 1,036.{{with .Q1}}{{with .Breakdown}}{{with .Row "none"}} Passthrough here adds {{.TotalP50.Point}} ms
-  at p50 and {{.TotalP99.Point}} ms at p99 at {{.Rate}} requests per second{{end}}{{with .Row "tracing"}}, and
-  {{.TotalP50.Point}} and {{.TotalP99.Point}} ms with {{.Features}} on{{end}}.{{end}}{{end}}
-  Where this is unfair: the load here is about a sixth of theirs and never
-  near one process's capacity, on one gateway process on a shared 4-CPU
-  machine; LiteLLM's figure is time measured inside the proxy and this
-  one is a difference of two client-side runs; and their proxy ran with
-  PostgreSQL attached, where the passthrough row has every feature off.
-  A LiteLLM arm of `make bench` against the same fake provider on the
-  same machine would make it a comparison; it is under To measure.
-- **Q3, false hits at a default threshold, beside MeanCache's measurement
+another project. Sources were read on 2026-11-24 (Q3, Q5) and 2026-12-24 (Q1).
+{{end}}
+{{with .M15}}- **Q1, gateway overhead, beside the LiteLLM proxy.** {{$l1 := .Cell "litellm-1" false 10.0}}{{$s1 := .Cell "switchboard" false 10.0}}{{$l5 := .Cell "litellm-1" false 50.0}}{{$s5 := .Cell "switchboard" false 50.0}}Measured here
+  by `make bench-outside` ("Beside the LiteLLM proxy" under Q1): with the
+  same generator, fake provider and two CPUs, and every feature off,
+  LiteLLM {{.Meta.LiteLLM.Version}} with one worker adds {{$l5.Added50}} ms at p50 at 50
+  non-streaming requests per second and Switchboard {{$s5.Added50}}; at 200
+  requests per second LiteLLM is saturated with one worker and with two.
+  What is still unfair or unknown: one LiteLLM version, on one machine with
+  one physical core per gateway, not tuned by its maintainers;
+  passthrough only, so the features people choose LiteLLM for (over a
+  hundred providers, spend tracking, a UI) count for nothing here, and
+  neither gateway's features are priced; a 20 ms provider with
+  30-token replies, where a real model's seconds would hide either overhead
+  below capacity; and two languages, so this compares
+  implementations and not designs. LiteLLM scales by adding workers and pods:
+  its own page ([Benchmarks](https://docs.litellm.ai/docs/benchmarks))
+  reports 1,170 requests per second with a 2 ms median and 8 ms p95 of
+  overhead over four instances of four workers, read from its header with
+  PostgreSQL attached, and advises about 100 requests per second for a
+  four-worker pod with spend tracking on.
+{{else}}- **Q1, gateway overhead, beside the LiteLLM proxy.** Not measured yet:
+  `make bench-outside`.
+{{end}}- **Q3, false hits at a default threshold, beside MeanCache's measurement
   of GPTCache.** Gill et al., "MeanCache: User-Centric Semantic Caching
   for LLM Web Services" ([arXiv:2403.02694](https://arxiv.org/abs/2403.02694),
   Table 1 of v3) ran GPTCache with Albert embeddings at its cosine
@@ -2188,12 +2263,9 @@ observed.
   paths, router, tracing toggled one at a time; CPU and RSS per replica at
   500 req/s): M6, `make bench`.
 {{else}}{{range .Q1.Pending}}- Q1 breakdown config `{{.Name}}` ({{.Status}}: {{.Reason}}): `FEATURES='{{.Name}}' eval/bench/q1.sh`{{if or (eq .Name "semantic") (eq .Name "router")}} with Docker or `OLLAMA_URL` reachable{{end}}, then `make results`.
-{{end}}{{end}}- Q1 beside LiteLLM on the same machine: not built. It needs an arm in
-  `eval/bench/q1.sh` that starts the LiteLLM proxy image
-  (`ghcr.io/berriai/litellm`, free) with one model pointed at the same
-  `switchboard fake-provider`, and `switchboard bench` run against
-  direct, Switchboard and LiteLLM back to back at the same rates; $0.
-- Q2 with GCRA: `ALGORITHMS=gcra make test-limits` once the GCRA limiter
+{{end}}{{end}}{{if not .M15}}- Q1 beside the LiteLLM proxy on the same machine: `make bench-outside`, then
+  `make results` (Docker and four CPUs, about an hour; $0).
+{{end}}- Q2 with GCRA: `ALGORITHMS=gcra make test-limits` once the GCRA limiter
   is implemented (`internal/ratelimit/gcra.go`; its contract tests skip
   until then).
 {{- if not .Q3}}

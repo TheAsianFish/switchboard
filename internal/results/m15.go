@@ -199,12 +199,13 @@ func loadM15(dir string, q1 *Q1) (*M15, error) {
 	})
 	for _, c := range cells {
 		direct := runs[c][armDirect]
+		base := newBoot(m15Name(armDirect, c.stream, c.rate), m15Pool(direct, (*m15Run).samples))
 		for _, arm := range m.Meta.Arms {
 			rs := runs[c][arm]
 			if len(rs) != m.Meta.Passes || len(direct) != m.Meta.Passes {
 				return nil, fmt.Errorf("results: %s: %s has %d of %d passes at %v requests per second", dir, arm, len(rs), m.Meta.Passes, c.rate)
 			}
-			m.Rows = append(m.Rows, m15Row(arm, c.stream, c.rate, rs, direct))
+			m.Rows = append(m.Rows, m15Row(arm, c.stream, c.rate, rs, direct, base))
 		}
 	}
 	m.Hardware = strings.Join(sortedKeys(hardware), "; ")
@@ -226,21 +227,35 @@ func (m *M15) row(arm string, stream bool, rate float64) *M15Row {
 	return nil
 }
 
-func m15Row(arm string, stream bool, rate float64, runs, direct []*m15Run) M15Row {
+// Cell is an arm's row for prose; an error if it was not run.
+func (m *M15) Cell(arm string, stream bool, rate float64) (*M15Row, error) {
+	if r := m.row(arm, stream, rate); r != nil {
+		return r, nil
+	}
+	return nil, fmt.Errorf("no cell %s stream=%v at %v", arm, stream, rate)
+}
+
+func m15Pool(rs []*m15Run, of func(*m15Run) []float64) []float64 {
+	var xs []float64
+	for _, r := range rs {
+		xs = append(xs, of(r)...)
+	}
+	return xs
+}
+
+// m15Name seeds a cell's bootstrap.
+func m15Name(arm string, stream bool, rate float64) string {
+	return fmt.Sprintf("m15 %s %s %v", arm, modeName(stream), rate)
+}
+
+// m15Row pools an arm's passes; base is the direct passes' bootstrap.
+func m15Row(arm string, stream bool, rate float64, runs, direct []*m15Run, base *boot) M15Row {
 	const none = "—"
 	row := M15Row{Mode: "non-streaming", Metric: "total", Rate: num(rate), Arm: arm, arm: arm, stream: stream, rate: rate,
 		Spread50: none, Spread99: none, Reported50: none, Reported99: none, Cores: none, CPUPerRequest: none, Memory: none}
 	if stream {
 		row.Mode, row.Metric = "streaming", "TTFT"
 	}
-	pool := func(rs []*m15Run, of func(*m15Run) []float64) []float64 {
-		var xs []float64
-		for _, r := range rs {
-			xs = append(xs, of(r)...)
-		}
-		return xs
-	}
-	name := func(a string) string { return fmt.Sprintf("m15 %s %s %v", a, modeName(stream), rate) }
 	var ok, n int
 	var cpu, wall float64
 	var peak int64
@@ -267,12 +282,13 @@ func m15Row(arm string, stream bool, rate float64, runs, direct []*m15Run) M15Ro
 	if arm != armDirect && wall > 0 {
 		row.CPUPerRequest = msf(1000 * cpu / (wall * rate))
 	}
-	own := newBoot(name(arm), pool(runs, (*m15Run).samples))
-	row.P50, row.P99 = msf(own.p50), msf(own.p99)
 	if arm == armDirect {
+		row.P50, row.P99 = msf(base.p50), msf(base.p99)
 		return row
 	}
-	row.Added50, row.Added99 = sub(own, newBoot(name(armDirect), pool(direct, (*m15Run).samples))).ests()
+	own := newBoot(m15Name(arm, stream, rate), m15Pool(runs, (*m15Run).samples))
+	row.P50, row.P99 = msf(own.p50), msf(own.p99)
+	row.Added50, row.Added99 = sub(own, base).ests()
 	var d50, d99 []float64
 	for i, r := range runs {
 		a, b := slices.Sorted(slices.Values(r.samples())), slices.Sorted(slices.Values(direct[i].samples()))
@@ -281,7 +297,7 @@ func m15Row(arm string, stream bool, rate float64, runs, direct []*m15Run) M15Ro
 	}
 	spread := func(d []float64) string { return added(slices.Min(d)) + " to " + added(slices.Max(d)) }
 	row.Spread50, row.Spread99 = spread(d50), spread(d99)
-	if rep := pool(runs, func(r *m15Run) []float64 { return r.res.Samples.ReportedMS }); len(rep) > 0 {
+	if rep := m15Pool(runs, func(r *m15Run) []float64 { return r.res.Samples.ReportedMS }); len(rep) > 0 {
 		slices.Sort(rep)
 		row.reported50 = rep[rank(50, len(rep))-1]
 		row.Reported50, row.Reported99 = msf(row.reported50), msf(rep[rank(99, len(rep))-1])

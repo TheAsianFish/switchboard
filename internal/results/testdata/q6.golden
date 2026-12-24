@@ -323,26 +323,14 @@ Not measured yet. Start Ollama with `qwen2.5:0.5b`, run `make sdk-smoke`, then `
 
 Everything above compares Switchboard with itself: a direct call, an
 earlier commit, a baseline built here. This section sets three of the
-headline results beside the nearest published figure for the same question.
+headline results beside the nearest outside figure for the same question.
 None of the outside figures was re-run here, and none shares a protocol
 with the run it sits beside, so each is a reference point and not a
 comparison: nothing in this file supports "faster than" or "better than"
-another project. Sources were read on 2026-11-24.
+another project. Sources were read on 2026-11-24 (Q3, Q5) and 2026-12-24 (Q1).
 
-- **Q1, gateway overhead, beside LiteLLM's published benchmark.** LiteLLM's
-  documentation ([Benchmarks](https://docs.litellm.ai/docs/benchmarks))
-  reports the proxy's own overhead against a mock OpenAI endpoint under
-  Locust (1,000 users), read from its `x-litellm-overhead-duration-ms`
-  response header: 2 ms median, 8 ms p95 and 13 ms p99 on four instances
-  (4 vCPUs and 8 GB each) at 1,170 requests per second, and 12 ms median
-  and 43 ms p99 on two instances at 1,036.
-  Where this is unfair: the load here is about a sixth of theirs and never
-  near one process's capacity, on one gateway process on a shared 4-CPU
-  machine; LiteLLM's figure is time measured inside the proxy and this
-  one is a difference of two client-side runs; and their proxy ran with
-  PostgreSQL attached, where the passthrough row has every feature off.
-  A LiteLLM arm of `make bench` against the same fake provider on the
-  same machine would make it a comparison; it is under To measure.
+- **Q1, gateway overhead, beside the LiteLLM proxy.** Not measured yet:
+  `make bench-outside`.
 - **Q3, false hits at a default threshold, beside MeanCache's measurement
   of GPTCache.** Gill et al., "MeanCache: User-Centric Semantic Caching
   for LLM Web Services" ([arXiv:2403.02694](https://arxiv.org/abs/2403.02694),
@@ -412,11 +400,8 @@ observed.
 - Q1 per-feature breakdown (limits, budget, exact and semantic cache miss
   paths, router, tracing toggled one at a time; CPU and RSS per replica at
   500 req/s): M6, `make bench`.
-- Q1 beside LiteLLM on the same machine: not built. It needs an arm in
-  `eval/bench/q1.sh` that starts the LiteLLM proxy image
-  (`ghcr.io/berriai/litellm`, free) with one model pointed at the same
-  `switchboard fake-provider`, and `switchboard bench` run against
-  direct, Switchboard and LiteLLM back to back at the same rates; $0.
+- Q1 beside the LiteLLM proxy on the same machine: `make bench-outside`, then
+  `make results` (Docker and four CPUs, about an hour; $0).
 - Q2 with GCRA: `ALGORITHMS=gcra make test-limits` once the GCRA limiter
   is implemented (`internal/ratelimit/gcra.go`; its contract tests skip
   until then).
