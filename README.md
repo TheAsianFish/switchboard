@@ -28,9 +28,9 @@ how many requests slip past a shared limit, the cache's false-hit rate,
 what hedging buys, whether the router beats a coin flip between models, and
 what a replica kill and a Redis kill cost under load.
 
-**Status:** all thirteen milestones of [PLAN.md](PLAN.md) are done: seven
-to the first release, six more answering questions the first runs
-raised. The first release (`v1.0.0`) is prepared but not tagged
+**Status:** fourteen of the sixteen milestones in [PLAN.md](PLAN.md) are
+done: seven to the first release, seven more answering questions the
+first runs raised. The first release (`v1.0.0`) is prepared but not tagged
 ([RELEASE.md](RELEASE.md)).
 
 ## Demo
@@ -66,6 +66,7 @@ the method, the intervals, the hardware and the cost of every row.
 | [M11: is the list of ways a budget loses spend complete?](RESULTS.md#m11-is-the-list-of-ways-a-budget-loses-spend-complete) | 100,000 seeded fault schedules on three replicas: 35,019 lost spend; by the fault log, 18,793 needed a third way (a request admitted on grace and in flight when its process died), shortest 2 steps; I2 and I3 held on every seed; a planted bug was found in 1,814 of the 2,087 seeds it hit | `make sim-budget` |
 | [M12: an unsettled hold becomes spend, without charging anything twice](RESULTS.md#m12-an-unsettled-hold-becomes-spend-without-charging-anything-twice) | Streams cut off by a replica kill with Redis up: before the fix, 5 of them left $0.001095 out of spent after the hold TTL (their bill: $0.001095); after it, 6 of them left spent $0.004890 above the bill, their holds' margin (4.29× what they were billed). Simulator re-run: seeds losing spend to an expired hold 20,581 → 2,065, the remaining loss what a dead request cost above its hold; I4 and the exact balance held on every seed | `make chaos-orphan`, `make sim-budget` |
 | [M13: what makes an outage slow, and what keeps the fleet degraded after it](RESULTS.md#m13-what-makes-an-outage-slow-and-what-keeps-the-fleet-degraded-after-it) | Slow requests in M8's flap schedule (eight 8 s Redis outages): 878 before, 876 of them cache lookups waiting out their 250 ms timeout; 211 after one cache lookup per retry interval probes the store (109.8 → 26.4 per outage); outage p99 435.73 → 431.53 ms, which a slow 1% still sets; degraded after Redis is ready 1.20–1.47 s at a 1 s retry interval, 0.39–1.38 s at 250 ms | `make chaos-probe`, `make chaos-retry` |
+| [M14: is the cache's threshold a property of the model, or of the build?](RESULTS.md#m14-is-the-caches-threshold-a-property-of-the-model-or-of-the-build) | Q3's threshold for MiniLM (0.9989) on other builds, PAWS hits: 3.6% with fp32, 0.4% with int8; each at its own threshold: 3.6% at 0.9989 and 2.6% at 0.9936 | `make eval-cache-port`, `make bench-cache-trace` |
 
 Still to measure, with the commands to run: [To measure](RESULTS.md#to-measure)
 in RESULTS.md (among them the Claude rows, which need an API key, and Q2
@@ -454,7 +455,11 @@ disagree. The conclusion in RESULTS.md: at a 1% false-hit rate per
 negative pair, about one in eight semantic hits served on PAWS-Wiki is
 still wrong, and only about 6% of true paraphrases hit, so caching is off
 unless a key turns it on, and the next step is a reranking stage rather
-than a lower threshold. Every lookup is filtered to one context; on the
+than a lower threshold. The threshold also belongs to one build of the
+embedder and not to the model (M14, measured on all-MiniLM-L6-v2). fp32
+and fp16 exports keep it. An int8 export of the same weights serves almost
+nothing at it, and needs its own; carrying int8's threshold back to fp32
+breaks the false-hit bound about twelvefold. Every lookup is filtered to one context; on the
 small contexts measured FLAT and HNSW are equally fast, FLAT is exact and
 builds in a second, and its unfiltered worst case at 100,000 entries
 (about 5–9 ms) is still below the embedding call, so the index is FLAT.
@@ -603,8 +608,9 @@ and build. Each measured number has its own target: `make bench` (Q1),
 `make eval-router` (Q5, offline from committed recordings), `make chaos`
 (Q6), `make chaos-flap` (M8), `make chaos-persist` and `make bench-persist`
 (M9), `make bench-stall` (M10), `make sim-budget` (M11, M12),
-`make chaos-orphan` (M12), and `make chaos-probe` and `make chaos-retry`
-(M13); `make results` re-renders RESULTS.md and the table above. None of
+`make chaos-orphan` (M12), `make chaos-probe` and `make chaos-retry`
+(M13), and `make eval-cache-port` and `make bench-cache-trace` (M14);
+`make results` re-renders RESULTS.md and the table above. None of
 them runs on a push; `.github/workflows/measure.yml` runs some by hand.
 
 Releases: `make dist` builds the archives, `make check-install` checks the
@@ -616,14 +622,13 @@ Releases: `make dist` builds the archives, `make check-install` checks the
 - GCRA as the limiter algorithm, with its Q2 rows (the interface, contract
   tests and Lua slot are in; the implementation is not).
 - Next, in this order (PLAN.md, "Evolution round 3"):
-  - M14: whether the semantic cache's threshold survives another build of
-    the same embedding model. It sits at cosine 0.9989, and in a pilot an
-    int8 export moved the typical pair by 0.0067 (`make eval-cache-port`).
   - M15: LiteLLM on the same machine, fake provider and load generator,
     so the overhead has an outside number under the same protocol
     (`make bench-outside`).
   - M16: a page on GitHub Pages where the cache and the router, compiled
     to WebAssembly, run in the visitor's browser.
+- The shipped `nomic-embed-text` under other builds: M14 re-exported only
+  MiniLM, and recalibrating int8 recovered about seven tenths of its hits.
 - A reranking stage for semantic hits: Q3 shows embeddings alone cannot
   keep false hits under 1% at a useful hit rate on adversarial pairs. A
   word-order and overlap gate looked promising on PAWS after the fact and

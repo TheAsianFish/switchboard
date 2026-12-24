@@ -1807,6 +1807,172 @@ not move: it is set by the cut's burst, which stays.{{end}}{{end}}
 Not measured yet. Run `make chaos-probe RUN=before`, `make chaos-probe
 RUN=after` and `make chaos-retry`, then `make results`.
 {{end}}
+## M14: is the cache's threshold a property of the model, or of the build?
+
+Q3 calibrated its threshold on Ollama's builds of the embedders. Does it
+still hold when the same weights run as another file, or the same file in
+another runtime, and if not, does re-deriving it on that build recover the
+operating point? Commands: `make eval-cache-port`, raw files in
+`eval/results/m14-cache-port/`, and `make bench-cache-trace` for the
+recording at the end, in `eval/results/m14-cache-trace/`.
+{{with .M14}}{{with .Port}}
+**Method.** Q3's two pair sets, embedded by three ONNX exports of
+all-MiniLM-L6-v2 (`eval/cacheport/models.json` pins the revision and each
+file's sha256) through transformers.js under Node: in `onnxruntime-web`'s
+wasm runtime, which is what a browser runs, and fp32 and int8 again in the
+native runtime. One text per call and one thread everywhere, because the int8
+export's dynamic quantisation takes its range from the whole batch. The
+longest text has {{.MaxTokens}} tokens of the model's 512, so none was cut. Ollama
+runs again twice: with Q3's 64 texts per call, the noise floor, and one at
+a time. Each pair's cosine is subtracted from the committed Q3 one for
+`{{.S.ReferenceModel}}`. The sweep and the rule are Q3's (the lowest threshold whose
+Wilson 95% upper bound on the false-hit rate is at most 1% on every pair
+set, number guard on), with 0.0001 steps from {{printf "%.2f" .S.FineFrom}} instead of 0.99, since
+int8's cosines sit lower. The hypotheses, their bars and the page's rule
+below are in PLAN.md (M14), written before the run.
+
+**How far each build is from the committed cosines** (all {{.Pairs}} pairs;
+"changed side" counts pairs that cross {{.Threshold}} in either direction, before
+the number guard):
+
+| Build | File | Size | Runtime | Mean difference | SD | p50 (absolute) | p99 (absolute) | Max (absolute) | Changed side |
+|-------|------|-----:|---------|----------------:|---:|---------------:|---------------:|---------------:|-------------:|
+{{- range slice .Rows 1}}
+| `{{.Name}}` | {{.File}} | {{.Size}} | {{.Runtime}} | {{.Mean}} | {{.SD}} | {{.P50}} | {{.P99}} | {{.Max}} | {{.Changed}} |
+{{- end}}
+
+**What each build serves**, at Q3's threshold and at the one Q3's rule
+picks on that build. PAWS hit and false-hit rates with Wilson 95%
+intervals; the number guard rejects every GSM8K negative, so only its hit
+rate is shown.
+
+| Build | PAWS hits at {{.Threshold}} | PAWS false hits | GSM8K hits | Own threshold | PAWS hits there | PAWS false hits | GSM8K hits |
+|-------|---------------:|----------------:|-----------:|--------------:|----------------:|----------------:|-----------:|
+{{- range .Rows}}
+| `{{.Name}}` | {{.RefHit}} | {{.RefFalse}} | {{.RefGSM}} | {{.Own}} | {{.OwnHit}} | {{.OwnFalse}} | {{.OwnGSM}} |
+{{- end}}
+
+**One build against another.** The differences are between the two arms'
+cosines. The next columns swap the thresholds: each arm's PAWS hits /
+false hits at the threshold derived on the other. The last three count the
+PAWS paraphrases served by both, each at its own threshold, and by one only.
+
+| A | B | p50 | p99 | Max | A's / B's own threshold | A at B's threshold | B at A's threshold | Both | Only A | Only B |
+|---|---|----:|----:|----:|------------------------:|-------------------:|-------------------:|-----:|-------:|-------:|
+{{- range .Crosses}}
+| `{{.A}}` | `{{.B}}` | {{.P50}} | {{.P99}} | {{.Max}} | {{.OwnA}} / {{.OwnB}} | {{.AAtB}} | {{.BAtA}} | {{.Both}} | {{.OnlyA}} | {{.OnlyB}} |
+{{- end}}
+
+**Hypotheses (PLAN.md, M14) against the run.**
+
+| Hypothesis | Measured | Held |
+|------------|----------|------|
+{{- range .Checks}}
+| {{.Hypothesis}} | {{.Measured}} | {{.Held}} |
+{{- end}}
+
+{{$fp32 := .Row "fp32-wasm"}}{{$fp16 := .Row "fp16-wasm"}}{{$int8 := .Row "int8-wasm"}}{{$q := .Cross "int8-wasm" "fp32-wasm"}}{{$nat := .Cross "int8-native" "int8-wasm"}}{{$ctl := .Cross "int8-wasm-nograph" "int8-wasm"}}**Reading it.** The threshold belongs to the build, and the line runs
+between half precision and int8. fp32 and fp16 move the
+typical pair by {{$fp32.P50}} and {{$fp16.P50}} ({{$fp32.Changed}} and {{$fp16.Changed}} pairs
+change side), so Q3's threshold
+and its rates carry over to them. Ollama's own file is half precision.
+int8 lowers the typical cosine by several times the threshold's distance
+from 1. At Q3's threshold that fails safe: false hits fall with the hits,
+and the cache quietly stops serving ({{$int8.RefHit}} of the paraphrases). The
+other direction does not. A threshold calibrated on int8 ({{$int8.Own}}) and
+then used with fp32 gives {{$q.BAtAFalse}} false hits: a smaller model
+swapped for a better one, with the setting left alone, breaks the bound.
+
+Recalibrating recovers more than predicted. At its own threshold int8 serves
+{{.OwnRatio}} of what fp32 does, so H14.4's "under half" failed: much of the
+error is a shift all pairs share, which a new threshold undoes. The rest
+(a standard deviation of {{$int8.SD}}, about the size of the shift) is not
+shared and is a real loss: {{$q.OnlyB}} paraphrases are served by fp32 only and
+{{$q.OnlyA}} by int8 only (exact sign test, p = {{$q.SignP}}, which treats the
+pairs as independent although PAWS reuses sentences). The two builds do not
+serve the same set less some; they agree on {{$q.Both}}.
+
+An int8 file is also not one build. The native and wasm runtimes disagree
+by {{$nat.P99}} at p99 on it, as H14.5 predicted, and by nothing that matters
+on fp32. But the control says this is not about wasm: turning off the
+graph rewrites inside the same wasm runtime moves the cosines as much
+({{$ctl.P99}}). A plausible cause, not tested here, is dynamic quantisation
+itself: each layer's 8-bit range is taken from the values it sees, so a
+last-bit difference early on can move a rounding step for the whole
+layer, where fp32 only carries the last bit along. The swapped thresholds
+say how much it costs: false hits of {{$nat.AAtBFalse}} for native at wasm's
+threshold and {{$nat.BAtAFalse}} the other way, so the rates move little, but
+the bound is met with so little room that the upper end can cross 1%.
+
+**The build the browser page uses.** {{.S.Showcase.Rule}} That is {{.Showcase}}{{if not .S.Showcase.Qualifies}}, which does
+not keep fp32's hit rate: the page trades it for the download{{end}}.
+
+- Hardware: {{.Hardware}}.
+- Commit: `{{.S.Commit}}`, run {{.Date}}; compared with Q3's run at `{{.S.ReferenceCommit}}`.
+- Command: `{{.S.Command}}`.
+- Cost: $0 (local models only).
+{{else}}
+The builds are not measured yet. Run `make eval-cache-port`, then `make results`.
+{{end}}{{with .Trace}}
+**The exact cache off and on, recorded.** One gateway with Redis, streamed
+requests at {{.Rate}} per second for 60 s after a 5 s warm-up, {{.Repeat}} of them
+reusing one of {{.Pool}} prompts and the rest unique, against a fake provider
+whose first token takes {{.Meta.FakeProvider.Latency}}. The three runs send the same prompts at the
+same offsets; `off-2` repeats `off`, to show what two identical runs differ
+by. Every request's time and cache status is in the raw files, which the
+browser page will replay as a recording. Time to first token in ms:
+
+| Run | Requests | Count | p50 | p90 | p99 | Mean | Errors | Send delay p99 |
+|-----|----------|------:|----:|----:|----:|-----:|-------:|---------------:|
+{{- range .Rows}}
+| {{.Run}} | {{.Group}} | {{.Requests}} | {{.P50}} | {{.P90}} | {{.P99}} | {{.Mean}} | {{.Errors}} | {{.SendDelay}} |
+{{- end}}
+
+{{.HitShare}} of the requests hit. The prediction was arithmetic, not a finding:
+the mean moves by the hit share times the gap between a hit and a miss,
+{{.PredictedMean}} ms, and it moved {{.MeasuredMean}} ms ({{.RepeatMean}} ms between the two off runs). The
+p99 was predicted to stay within 0.5 ms, because the slowest hundredth are
+all misses: it moved {{.P99Change}} ms, and {{.RepeatP99}} ms between the two off runs.
+{{with .BreakEven}}
+**When a semantic lookup pays for itself (a derivation, not a
+measurement).** The lookup adds one embedding to every request, {{.Embed}} ms
+(Q1's semantic step, time to first token at p50), and replaces the
+provider's first token by a hit's {{.Hit}} ms (above) on the requests it
+serves. It serves {{.HitRate}} of true rewordings (Q3, PAWS,
+`{{.Model}}`). So the mean first token breaks even when the provider's is
+
+| Share of requests that reword a stored prompt | Break-even first token (s) |
+|----------------------------------------------:|---------------------------:|
+{{- range .Rows}}
+| {{.Share}} | {{.Seconds}} |
+{{- end}}
+
+This counts time only. A hit also saves the provider's price and the rest
+of the reply, and PAWS is harder than most traffic, so a real workload can
+break even sooner; the false hits cost what a wrong answer costs.
+{{end}}
+- Hardware: {{.Hardware}} (generator, gateway, fake provider and `{{.Meta.Redis}}` on one machine).
+- Commit: `{{.Meta.Commit}}`, `{{.Meta.Command}}`.
+- Cost: $0 (fake provider, no model).
+{{else}}
+The recording is not made yet. Run `make bench-cache-trace`, then `make results`.
+{{end}}
+**Limitations.**
+
+- One model. The gateway ships `nomic-embed-text`, which was not
+  re-exported here; its threshold was also calibrated on one build, so
+  the same question is open for it.
+- Each build's own threshold is chosen and scored on the same pairs, as in
+  Q3, so the rates there are optimistic for every arm alike.
+- The arms ran on one CPU. int8 kernels differ between instruction sets, so
+  another machine's int8 cosines may differ again; not measured.
+- The native and wasm packages are different ONNX Runtime versions (the
+  ones transformers.js pins), so that comparison is between two shipped
+  runtimes, not two compilations of one source.
+{{else}}
+Not measured yet. Run `make eval-cache-port` and `make bench-cache-trace`,
+then `make results`.
+{{end}}
 ## Unmodified SDKs through the gateway
 
 Does a stock client stream a reply through the gateway, whichever wire
@@ -2000,7 +2166,13 @@ observed.
   client gives up, and the breaker never hears of it. Non-streamed
   requests are not covered either: their reply arrives whole, so only the
   provider's `timeout` bounds them. Neither case is measured.
-- **A `LOADING` Redis was not reached under load.** M9's append-only file
+{{with .M14}}{{with .Port}}{{$q := .Cross "int8-wasm" "fp32-wasm"}}- **The gateway cannot tell that its embedder's build changed.** The
+  semantic threshold is calibrated on one build, and the config names only
+  a model. If the server behind `embed_url` starts serving another file
+  under the same name, nothing warns: going to int8 loses the hits, and
+  going from an int8-calibrated threshold to fp32 gave {{$q.BAtAFalse}} false
+  hits in M14.
+{{end}}{{end}}- **A `LOADING` Redis was not reached under load.** M9's append-only file
   loaded in tens of milliseconds and no replica called during it; the integration
   test shows a `LOADING` reply degrades like an unreachable store and
   recovers, but no chaos run has a Redis that loads for seconds.

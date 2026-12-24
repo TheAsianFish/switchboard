@@ -81,6 +81,9 @@ type Data struct {
 	// M13 is what makes an outage slow: the flap runs before and after
 	// the cache's single probe, and the retry interval's runs.
 	M13 *M13
+	// M14 is the cache's threshold under other builds of the embedder, and
+	// the recorded load with the exact cache off and on.
+	M14 *M14
 	SDK *SDK
 }
 
@@ -210,6 +213,10 @@ func Load(resultsDir string) (Data, error) {
 	if err != nil {
 		return Data{}, err
 	}
+	m14, err := loadM14(resultsDir, q1)
+	if err != nil {
+		return Data{}, err
+	}
 	if q4 != nil {
 		for _, live := range []*Q4Live{q4o, q4c} {
 			if live != nil {
@@ -217,7 +224,7 @@ func Load(resultsDir string) (Data, error) {
 			}
 		}
 	}
-	return Data{Q1: q1, Q2: q2, Q3: q3, Q4: q4, Q4Ollama: q4o, Q4Claude: q4c, Q4ClaudeEstimate: q4cEst, Q5: q5, Q6: q6, M8: m8, M9: m9, M10: m10, M11: m11, M12: m12, M13: m13, SDK: sdk}, nil
+	return Data{Q1: q1, Q2: q2, Q3: q3, Q4: q4, Q4Ollama: q4o, Q4Claude: q4c, Q4ClaudeEstimate: q4cEst, Q5: q5, Q6: q6, M8: m8, M9: m9, M10: m10, M11: m11, M12: m12, M13: m13, M14: m14, SDK: sdk}, nil
 }
 
 // Execute runs the template at templatePath on d.
