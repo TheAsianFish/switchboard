@@ -9,7 +9,7 @@ on:
       target:
         description: make target to run
         type: choice
-        options: [test-limits, bench, eval-cache, eval-cache-port, bench-cache-trace, chaos, chaos-flap, bench-stall, sim-budget]
+        options: [test-limits, bench, eval-cache, eval-cache-port, bench-cache-trace, bench-outside, chaos, chaos-flap, bench-stall, sim-budget]
         default: test-limits
 
 permissions:
@@ -19,8 +19,9 @@ jobs:
   measure:
     runs-on: ubuntu-latest
     # sim-budget's 100,000 seeds per arm take about 40 minutes on four
-    # cores (both arms); everything else fits in 30.
-    timeout-minutes: ${{ inputs.target == 'sim-budget' && 100 || 30 }}
+    # cores (both arms) and bench-outside about an hour; everything else
+    # fits in 30.
+    timeout-minutes: ${{ (inputs.target == 'sim-budget' || inputs.target == 'bench-outside') && 100 || 30 }}
     steps:
       - uses: actions/checkout@v7
         with:
