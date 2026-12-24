@@ -1,0 +1,11 @@
+{
+  "commit": "c6ff341",
+  "date": "2026-12-24T13:14:59Z",
+  "command": "RATE=200 DURATION=60s WARMUP=5s REPEAT=0.3 SEED=1 eval/bench/cache-trace.sh",
+  "redis": "redis:8",
+  "fake_provider": {
+    "latency": "20ms",
+    "tokens": 30,
+    "token_interval": "5ms"
+  }
+}

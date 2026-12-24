@@ -2171,7 +2171,48 @@ the bound is met with so little room that the upper end can cross 1%.
 - Command: `switchboard eval cache-port`.
 - Cost: $0 (local models only).
 
-The recording is not made yet. Run `make bench-cache-trace`, then `make results`.
+**The exact cache off and on, recorded.** One gateway with Redis, streamed
+requests at 200 per second for 60 s after a 5 s warm-up, 30% of them
+reusing one of 50 prompts and the rest unique, against a fake provider
+whose first token takes 20ms. The three runs send the same prompts at the
+same offsets; `off-2` repeats `off`, to show what two identical runs differ
+by. Every request's time and cache status is in the raw files, which the
+browser page will replay as a recording. Time to first token in ms:
+
+| Run | Requests | Count | p50 | p90 | p99 | Mean | Errors | Send delay p99 |
+|-----|----------|------:|----:|----:|----:|-----:|-------:|---------------:|
+| off | all | 12,000 | 21.40 | 22.13 | 22.79 | 21.42 | 0 | 1.29 |
+| on | all | 12,000 | 21.30 | 22.26 | 22.88 | 15.40 | 0 | 1.20 |
+| on | hits | 3,629 | 0.95 | 1.39 | 1.93 | 0.94 | 0 | 1.20 |
+| on | misses | 8,371 | 21.68 | 22.38 | 22.96 | 21.68 | 0 | 1.20 |
+| off-2 | all | 12,000 | 21.41 | 22.15 | 22.85 | 21.43 | 0 | 1.30 |
+
+30.2% of the requests hit. The prediction was arithmetic, not a finding:
+the mean moves by the hit share times the gap between a hit and a miss,
+-6.27 ms, and it moved -6.02 ms (+0.01 ms between the two off runs). The
+p99 was predicted to stay within 0.5 ms, because the slowest hundredth are
+all misses: it moved +0.09 ms, and +0.06 ms between the two off runs.
+
+**When a semantic lookup pays for itself (a derivation, not a
+measurement).** The lookup adds one embedding to every request, 36.31 ms
+(Q1's semantic step, time to first token at p50), and replaces the
+provider's first token by a hit's 0.95 ms (above) on the requests it
+serves. It serves 5.6% (4.9–6.4) of true rewordings (Q3, PAWS,
+`nomic-embed-text`). So the mean first token breaks even when the provider's is
+
+| Share of requests that reword a stored prompt | Break-even first token (s) |
+|----------------------------------------------:|---------------------------:|
+| 100% | 0.7 |
+| 30% | 2.2 |
+| 10% | 6.5 |
+
+This counts time only. A hit also saves the provider's price and the rest
+of the reply, and PAWS is harder than most traffic, so a real workload can
+break even sooner; the false hits cost what a wrong answer costs.
+
+- Hardware: AMD EPYC 9V45 96-Core Processor, 4 logical CPUs (GOMAXPROCS 4), linux/amd64, kernel 7.0.0-1024-azure, go1.27.0 (generator, gateway, fake provider and `redis:8` on one machine).
+- Commit: `c6ff341`, `RATE=200 DURATION=60s WARMUP=5s REPEAT=0.3 SEED=1 eval/bench/cache-trace.sh`.
+- Cost: $0 (fake provider, no model).
 
 **Limitations.**
 
