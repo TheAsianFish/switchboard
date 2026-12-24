@@ -1068,6 +1068,24 @@ What the numbers and the code say:
   limited to MiniLM: the shipped `nomic-embed-text` is not re-exported here,
   and RESULTS.md says so. Raw files in `eval/results/m14-cache-port/`, with
   every pair's difference from the committed Ollama cosine.
+- *Settled while building, before the full run.* A 200-pair smoke test
+  of the script came first; nothing below was chosen from full results.
+  - The Ollama arm runs twice: 64 texts per call, which is Q3's own recipe
+    and the arm H14.1 is judged on, and one text per call, which is how the
+    gateway embeds. Ollama's `all-minilm` file is itself F16, so
+    "the committed cosines" are a half-precision build's, not fp32's.
+  - H14.2, H14.3 and H14.4 are judged on the wasm arms. "Its own
+    threshold" is the joint threshold over both pair sets with the number
+    guard on, as Q3 ships it.
+  - One control arm is added: int8 in the same wasm runtime with ONNX
+    Runtime's graph rewrites off. The native and wasm packages differ in
+    version as well as in kernels, so H14.5 alone cannot say whether a
+    difference is about wasm; the control changes neither. In the smoke
+    test it moved the cosines about as much as the runtime did.
+  - The trace gets a second cache-off run, so that the difference between
+    off and on has the difference between two identical runs beside it. The
+    gateway uses Redis, as a fleet would. The per-request log replaces
+    `-samples`: it holds the same times with each request's cache status.
 - *Rule for the showcase, fixed now.* The page (M16) runs the smallest
   export whose PAWS hit rate at its own threshold is inside fp32's 95%
   interval, at that export's threshold, and its smoke test checks fixed

@@ -1,0 +1,22 @@
+# Gateway config for `make bench-cache-trace` (M14). One process with the
+# exact cache allowed: each run turns it off or on with the
+# X-Switchboard-Cache header, so the runs differ in nothing else.
+listen: 127.0.0.1:18080
+admin_listen: 127.0.0.1:19090
+log:
+  format: json
+  level: warn
+redis:
+  url: redis://127.0.0.1:6379/0   # replaced by SWITCHBOARD_REDIS_URL: the script's throwaway redis:8
+providers:
+  - name: fake
+    type: openaicompat
+    base_url: http://127.0.0.1:19101/v1
+    timeout: 30s
+models:
+  - name: fake
+    provider: fake
+keys:
+  - name: bench
+    key: sk-bench
+    cache: exact
