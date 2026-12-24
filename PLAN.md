@@ -1139,6 +1139,23 @@ What the numbers and the code say:
   unfair (versions, configuration, one machine); the To measure item is
   gone; each hypothesis is marked. A result where LiteLLM is level or
   ahead is reported as it is.
+- *Fixed after a 5 s pilot, before the full run.* One LiteLLM worker spent
+  about 16 ms of CPU per request (the same with a bare four-line config), so
+  200 requests per second is over its capacity and 50 is near it; a
+  stream of 30 tokens cost about 36 ms. The hypotheses above stay as
+  written. Changes: 10 requests per second is added, where little queueing
+  is expected; 500 is not run unless every arm
+  holds 200; the window is 20 s after 10 s of warm-up, three passes, each
+  run in a fresh container. The worker count for the last arm is 2:
+  LiteLLM's production page says one worker per vCPU for a bare container.
+  The 99% rule misses an arm that is over capacity but whose queue has not
+  yet hit the 30 s timeout or the 1,024 in-flight cap, so a run is also
+  saturated when the median of its last quarter exceeds 1.5 times that of
+  its first; one saturated pass makes the cell saturated. Marking: the
+  first hypothesis fails if the arm is saturated at 200; the third is
+  judged at p50 in every cell that is not saturated, both modes and both
+  worker counts. Intervals resample requests, as in Q1, so the spread of
+  the three passes is printed beside them.
 
 **M16. A page where the cache and the router run in the visitor's browser.**
 
