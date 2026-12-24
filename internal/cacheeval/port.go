@@ -30,6 +30,10 @@ import (
 // grid's and not the build's.
 const portFineFrom = 0.95
 
+// portNearFrom bounds PortCross.Near. An error's spread over every pair says
+// little about the pairs a threshold separates, which all score near 1.
+const portNearFrom = 0.99
+
 // modelMaxTokens is the longest input all-MiniLM-L6-v2 takes; a longer
 // text would be cut without an error.
 const modelMaxTokens = 512
@@ -367,7 +371,7 @@ func PortSummarise(sims, ref []Sims, sets []string, threshold, target float64) (
 	s := PortSummary{
 		RunInfo: sims[0].RunInfo, Target: target, Step: thresholdStep, FineFrom: portFineFrom, FineStep: fineStep,
 		ReferenceModel: ref[0].Model, ReferenceCommit: ref[0].Commit, ReferenceDate: ref[0].Date,
-		ReferenceThreshold: threshold, Sets: sets,
+		ReferenceThreshold: threshold, NearFrom: portNearFrom, Sets: sets,
 	}
 	grid := thresholdsFrom(portFineFrom)
 	arm := func(name string, of []Sims, model string) (PortArm, error) {
@@ -437,9 +441,15 @@ func (s *PortSummary) cross(sims []Sims, a, b string) (PortCross, error) {
 		return x, err
 	}
 	ownA, ownB := s.Arm(a).Own, s.Arm(b).Own
+	var near []float64
 	for i, set := range s.Sets {
 		sa, _ := simsOf(sims, a, set)
 		sb, _ := simsOf(sims, b, set)
+		for j := range sa.Pairs {
+			if sb.Pairs[j].Cos >= portNearFrom {
+				near = append(near, sa.Pairs[j].Cos-sb.Pairs[j].Cos)
+			}
+		}
 		if ownB.Found {
 			x.AAtB = append(x.AAtB, pointAt(sa.Pairs, ownB.Threshold, true))
 		}
@@ -459,6 +469,7 @@ func (s *PortSummary) cross(sims []Sims, a, b string) (PortCross, error) {
 			x.OnlyB += b2i(hb && !ha)
 		}
 	}
+	x.Near = diffStats(AllSets, near)
 	return x, nil
 }
 

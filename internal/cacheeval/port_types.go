@@ -67,6 +67,9 @@ type PortCross struct {
 	A     string     `json:"a"`
 	B     string     `json:"b"`
 	Diffs []PortDiff `json:"diffs"`
+	// Near is the same difference over only the pairs, of every set, that B
+	// scores at NearFrom or above: where the thresholds lie.
+	Near PortDiff `json:"near"`
 	// AAtB are arm A's rates per set at B's own threshold, and BAtA the
 	// reverse; empty if that threshold was not found.
 	AAtB []SweepPoint `json:"a_at_b,omitempty"`
@@ -102,6 +105,7 @@ type PortSummary struct {
 	ReferenceCommit    string       `json:"reference_commit"`
 	ReferenceDate      string       `json:"reference_date"`
 	ReferenceThreshold float64      `json:"reference_threshold"`
+	NearFrom           float64      `json:"near_from"`
 	Sets               []string     `json:"sets"`
 	Arms               []PortArm    `json:"arms"`
 	Crosses            []PortCross  `json:"crosses"`

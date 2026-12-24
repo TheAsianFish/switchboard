@@ -104,6 +104,9 @@ type M14Cross struct {
 	// BAtAFalse the false-hit rates of AAtB and BAtA alone, to two decimals.
 	SignP                string
 	AAtBFalse, BAtAFalse string
+	// NearPairs, NearMean and NearSD describe A minus B over the pairs B
+	// scores near the thresholds.
+	NearPairs, NearMean, NearSD string
 }
 
 // M14Trace is the recorded load.
@@ -290,7 +293,8 @@ func m14Cross(s *cacheeval.PortSummary, x cacheeval.PortCross) M14Cross {
 		f := p[0].FalseHitRate
 		return fmt.Sprintf("%.2f%% (%.2f–%.2f)", 100*f.P, 100*f.Low, 100*f.High)
 	}
-	return M14Cross{SignP: strconv.FormatFloat(signTest(x.OnlyA, x.OnlyB), 'g', 2, 64), AAtBFalse: falseHits(x.AAtB), BAtAFalse: falseHits(x.BAtA), A: x.A, B: x.B, P50: cosAbs(d.AbsP50), P99: cosAbs(d.AbsP99), Max: cosAbs(d.AbsMax),
+	return M14Cross{NearPairs: thousands(strconv.Itoa(x.Near.Pairs)), NearMean: cosDiff(x.Near.Mean), NearSD: cosAbs(x.Near.SD),
+		SignP: strconv.FormatFloat(signTest(x.OnlyA, x.OnlyB), 'g', 2, 64), AAtBFalse: falseHits(x.AAtB), BAtAFalse: falseHits(x.BAtA), A: x.A, B: x.B, P50: cosAbs(d.AbsP50), P99: cosAbs(d.AbsP99), Max: cosAbs(d.AbsMax),
 		OwnA: own(x.A), OwnB: own(x.B), AAtB: at(x.AAtB), BAtA: at(x.BAtA), Both: x.Both, OnlyA: x.OnlyA, OnlyB: x.OnlyB}
 }
 

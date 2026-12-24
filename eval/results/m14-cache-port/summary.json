@@ -19,6 +19,7 @@
   "reference_commit": "b4befc6",
   "reference_date": "2026-10-27T16:01:12Z",
   "reference_threshold": 0.9989,
+  "near_from": 0.99,
   "sets": [
     "paws-wiki",
     "gsm8k-perturb"
@@ -1160,6 +1161,15 @@
           "abs_max": 0.000001
         }
       ],
+      "near": {
+        "set": "all",
+        "pairs": 2822,
+        "mean": -0,
+        "sd": 0,
+        "abs_p50": 0,
+        "abs_p99": 0,
+        "abs_max": 0.000001
+      },
       "a_at_b": [
         {
           "threshold": 0.9989,
@@ -1268,6 +1278,15 @@
           "abs_max": 0.039997
         }
       ],
+      "near": {
+        "set": "all",
+        "pairs": 1003,
+        "mean": -0.000113,
+        "sd": 0.000671,
+        "abs_p50": 0.000114,
+        "abs_p99": 0.002521,
+        "abs_max": 0.004092
+      },
       "a_at_b": [
         {
           "threshold": 0.9936,
@@ -1376,6 +1395,15 @@
           "abs_max": 0.029999
         }
       ],
+      "near": {
+        "set": "all",
+        "pairs": 1003,
+        "mean": -0.000075,
+        "sd": 0.00065,
+        "abs_p50": 0.000119,
+        "abs_p99": 0.002521,
+        "abs_max": 0.00562
+      },
       "a_at_b": [
         {
           "threshold": 0.9936,
@@ -1484,6 +1512,15 @@
           "abs_max": 0.053855
         }
       ],
+      "near": {
+        "set": "all",
+        "pairs": 2822,
+        "mean": -0.006698,
+        "sd": 0.002556,
+        "abs_p50": 0.006533,
+        "abs_p99": 0.013709,
+        "abs_max": 0.019534
+      },
       "a_at_b": [
         {
           "threshold": 0.9989,

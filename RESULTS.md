@@ -2144,10 +2144,14 @@ then used with fp32 gives 12.30% (11.37–13.29) false hits: a smaller model
 swapped for a better one, with the setting left alone, breaks the bound.
 
 Recalibrating recovers more than predicted. At its own threshold int8 serves
-72% of what fp32 does, so H14.4's "under half" failed: much of the
-error is a shift all pairs share, which a new threshold undoes. The rest
-(a standard deviation of 0.006224, about the size of the shift) is not
-shared and is a real loss: 62 paraphrases are served by fp32 only and
+72% of what fp32 does, so H14.4's "under half" failed: a new
+threshold undoes the part of the error that pairs share, and near the
+threshold that is most of it. Over all pairs int8's error is spread as widely
+as it is shifted (standard deviation 0.006224), but most pairs score
+well below the threshold. On the 2,822 pairs fp32 scores at 0.99 or
+above, int8 differs by -0.006698 on average with a standard deviation of
+0.002556. (This split was made after the run, to explain the failed
+prediction.) The spread that remains reorders pairs, so it is a real loss: 62 paraphrases are served by fp32 only and
 26 by int8 only (exact sign test, p = 0.00016, which treats the
 pairs as independent although PAWS reuses sentences). The two builds do not
 serve the same set less some; they agree on 65.
@@ -2207,8 +2211,9 @@ serves. It serves 5.6% (4.9–6.4) of true rewordings (Q3, PAWS,
 | 10% | 6.5 |
 
 This counts time only. A hit also saves the provider's price and the rest
-of the reply, and PAWS is harder than most traffic, so a real workload can
-break even sooner; the false hits cost what a wrong answer costs.
+of the reply. PAWS is a set of deliberately hard pairs and not traffic, so a
+real workload's hit rate, and with it the break-even, will differ; the false
+hits cost what a wrong answer costs.
 
 - Hardware: AMD EPYC 9V45 96-Core Processor, 4 logical CPUs (GOMAXPROCS 4), linux/amd64, kernel 7.0.0-1024-azure, go1.27.0 (generator, gateway, fake provider and `redis:8` on one machine).
 - Commit: `c6ff341`, `RATE=200 DURATION=60s WARMUP=5s REPEAT=0.3 SEED=1 eval/bench/cache-trace.sh`.

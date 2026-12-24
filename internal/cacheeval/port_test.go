@@ -116,6 +116,10 @@ func TestPortSummarise(t *testing.T) {
 	if x.A != ArmINT8 || x.B != ArmFP32 || x.Both != 200 || x.OnlyA+x.OnlyB != 0 || x.AAtB[0].HitRate.K != 100 || x.BAtA[0].FalseHitRate.K != 800 {
 		t.Errorf("int8 against fp32 = %+v", x)
 	}
+	// Only the 100 positives per set that fp32 scores 0.999 are near.
+	if x.Near.Pairs != 200 || x.Near.Mean != -0.01 || x.Near.SD != 0 {
+		t.Errorf("int8 against fp32 near the threshold = %+v", x.Near)
+	}
 
 	// An error that differs from pair to pair: some negatives rise above
 	// the lower positives, so recalibrating costs int8 half its hits, and
