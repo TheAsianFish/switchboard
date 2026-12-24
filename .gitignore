@@ -25,3 +25,6 @@ web/dist/
 # Local gateway config (copy of switchboard.example.yaml)
 /switchboard.yaml
 eval/results/*.partial/
+
+# ONNX files downloaded by make eval-cache-port
+/eval/cacheport/models/

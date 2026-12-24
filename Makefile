@@ -4,7 +4,7 @@ BIN := $(CURDIR)/bin
 GOLANGCI := $(BIN)/golangci-lint
 export GOTOOLCHAIN ?= auto
 
-.PHONY: help tools check fmt vet lint test build test-integration dev fleet bench test-limits bench-hedge bench-stall chaos chaos-flap chaos-orphan chaos-probe chaos-retry chaos-persist bench-persist sim-budget eval-cache eval-cache-data eval-router eval-router-data eval-router-embed eval-router-label sdk-smoke record-fixtures results ui ui-check docker dist check-install clean
+.PHONY: help tools check fmt vet lint test build test-integration dev fleet bench test-limits bench-hedge bench-stall chaos chaos-flap chaos-orphan chaos-probe chaos-retry chaos-persist bench-persist sim-budget eval-cache eval-cache-data eval-cache-port bench-cache-trace eval-router eval-router-data eval-router-embed eval-router-label sdk-smoke record-fixtures results ui ui-check docker dist check-install clean
 
 help: ## list targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -68,6 +68,12 @@ eval-cache: ## Q3: semantic cache threshold sweep (Ollama with all-minilm and no
 
 eval-cache-data: ## rebuild the Q3 pair sets in eval/cache/data (Ollama with qwen2.5:3b, about 2.5 h on a laptop CPU; resumes)
 	go run ./cmd/switchboard eval cache-data
+
+eval-cache-port: ## M14: Q3's pairs under the fp32, fp16 and int8 ONNX exports of all-MiniLM-L6-v2, wasm and native (Node 22+, and Docker or $$OLLAMA_URL; about 6 minutes)
+	eval/cacheport/run.sh
+
+bench-cache-trace: ## M14: one seeded repeat-heavy load with the exact cache off and on, recorded per request (Docker for Redis; about 4 minutes)
+	eval/bench/cache-trace.sh
 
 ROUTER_MODELS := qwen2.5:0.5b,qwen2.5:1.5b,qwen2.5:3b
 

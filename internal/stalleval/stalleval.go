@@ -389,7 +389,7 @@ func analyseArm(dir, name string) (*Arm, error) {
 	}
 	a.StallOnSeconds, a.StallOffSeconds = round6(offset(on)), round6(offset(off))
 
-	recs, err := readRecords(filepath.Join(dir, "requests.jsonl.gz"))
+	recs, err := ReadRecords(filepath.Join(dir, "requests.jsonl.gz"))
 	if err != nil {
 		return nil, err
 	}

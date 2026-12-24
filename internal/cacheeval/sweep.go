@@ -14,13 +14,10 @@ const z95 = 1.959964
 // prompt both score above 0.97 with small embedding models, so the top
 // of the range is where any separation shows and needs the finer grid.
 const (
-	thresholdMin    = 0.5
-	thresholdStep   = 0.0025
-	thresholdSteps  = 196 // (fineFrom - thresholdMin) / thresholdStep
-	fineFrom        = 0.99
-	fineStep        = 0.0001
-	fineSteps       = 100 // (1 - fineFrom) / fineStep
-	thresholdPoints = thresholdSteps + fineSteps + 1
+	thresholdMin  = 0.5
+	thresholdStep = 0.0025
+	fineFrom      = 0.99
+	fineStep      = 0.0001
 )
 
 // ChosenRule is the selection rule for the shipped default, in words.
@@ -62,13 +59,19 @@ func wilson(k, n int) (p, low, high float64) {
 // then to 1.0000 in steps of 0.0001. Each value is computed from its
 // integer step and rounded to four decimals, so the grid has no
 // accumulated floating-point drift.
-func Thresholds() []float64 {
-	out := make([]float64, 0, thresholdPoints)
-	for i := range thresholdSteps {
+func Thresholds() []float64 { return thresholdsFrom(fineFrom) }
+
+// thresholdsFrom is the grid with its fine steps starting at from, which
+// must lie on the coarse grid.
+func thresholdsFrom(from float64) []float64 {
+	coarse := int(math.Round((from - thresholdMin) / thresholdStep))
+	fine := int(math.Round((1 - from) / fineStep))
+	out := make([]float64, 0, coarse+fine+1)
+	for i := range coarse {
 		out = append(out, math.Round((thresholdMin+float64(i)*thresholdStep)*1e4)/1e4)
 	}
-	for i := range fineSteps + 1 {
-		out = append(out, math.Round((fineFrom+float64(i)*fineStep)*1e4)/1e4)
+	for i := range fine + 1 {
+		out = append(out, math.Round((from+float64(i)*fineStep)*1e4)/1e4)
 	}
 	return out
 }
@@ -82,6 +85,11 @@ func hit(p SimPair, t float64, guard bool) bool {
 // SweepCurve sweeps the threshold grid over one model's pairs for one set.
 // target is the false-hit rate the operating points must meet.
 func SweepCurve(model, set string, pairs []SimPair, guard bool, target float64) Curve {
+	return sweepOver(Thresholds(), model, set, pairs, guard, target)
+}
+
+// sweepOver is SweepCurve over a grid of ascending thresholds.
+func sweepOver(grid []float64, model, set string, pairs []SimPair, guard bool, target float64) Curve {
 	c := Curve{Model: model, Set: set, Guard: guard}
 	for _, p := range pairs {
 		if p.Same {
@@ -90,21 +98,10 @@ func SweepCurve(model, set string, pairs []SimPair, guard bool, target float64) 
 			c.Negatives++
 		}
 	}
-	for _, t := range Thresholds() {
-		var hits, falseHits int
-		for _, p := range pairs {
-			if !hit(p, t, guard) {
-				continue
-			}
-			if p.Same {
-				hits++
-			} else {
-				falseHits++
-			}
-		}
-		pt := SweepPoint{Threshold: t, HitRate: Wilson(hits, c.Positives), FalseHitRate: Wilson(falseHits, c.Negatives)}
+	for _, t := range grid {
+		pt := pointAt(pairs, t, guard)
 		c.Points = append(c.Points, pt)
-		fhr, _, upper := wilson(falseHits, c.Negatives)
+		fhr, _, upper := wilson(pt.FalseHitRate.K, c.Negatives)
 		if !c.AtPoint.Found && fhr <= target {
 			c.AtPoint = Operating{Found: true, SweepPoint: pt}
 		}
@@ -113,6 +110,21 @@ func SweepCurve(model, set string, pairs []SimPair, guard bool, target float64) 
 		}
 	}
 	return c
+}
+
+// pointAt is the hit and false-hit rate of pairs at one threshold.
+func pointAt(pairs []SimPair, t float64, guard bool) SweepPoint {
+	var pos, neg, hits, falseHits int
+	for _, p := range pairs {
+		if p.Same {
+			pos++
+			hits += b2i(hit(p, t, guard))
+		} else {
+			neg++
+			falseHits += b2i(hit(p, t, guard))
+		}
+	}
+	return SweepPoint{Threshold: t, HitRate: Wilson(hits, pos), FalseHitRate: Wilson(falseHits, neg)}
 }
 
 // BaselineOf is the exact-match cache on one set: trimmed and normalised.

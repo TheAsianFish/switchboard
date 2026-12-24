@@ -9,7 +9,7 @@ on:
       target:
         description: make target to run
         type: choice
-        options: [test-limits, bench, eval-cache, chaos, chaos-flap, bench-stall, sim-budget]
+        options: [test-limits, bench, eval-cache, eval-cache-port, bench-cache-trace, chaos, chaos-flap, bench-stall, sim-budget]
         default: test-limits
 
 permissions:
@@ -31,6 +31,12 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+      - uses: actions/setup-node@v6
+        if: inputs.target == 'eval-cache-port'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: eval/cacheport/package-lock.json
       # The cache eval embeds about 17,000 texts with two small models on
       # the runner's CPU (a few minutes); the models are pulled first.
       - name: Ollama for eval-cache

@@ -8,7 +8,7 @@ import (
 	"io"
 )
 
-// Main runs `switchboard eval cache-data|cache|cache-index`; args[0] is the
+// Main runs `switchboard eval cache-data|cache|cache-index|cache-port`; args[0] is the
 // subcommand.
 func Main(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	var err error
@@ -19,6 +19,8 @@ func Main(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		err = cacheMain(ctx, args[1:], stdout, stderr)
 	case "cache-index":
 		err = indexMain(ctx, args[1:], stdout, stderr)
+	case "cache-port":
+		err = portMain(ctx, args[1:], stdout, stderr)
 	default:
 		_, _ = fmt.Fprintf(stderr, "unknown eval %q\n", args[0])
 		return 2

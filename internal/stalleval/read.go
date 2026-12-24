@@ -127,7 +127,8 @@ func readStall(path string) (on, off time.Time, err error) {
 	return on, off, wrap(path, errNoStall)
 }
 
-func readRecords(path string) ([]bench.Record, error) {
+// ReadRecords reads a per-request log of `switchboard bench --log`.
+func ReadRecords(path string) ([]bench.Record, error) {
 	var out []bench.Record
 	err := eachLine(path, func(line []byte) error {
 		var r bench.Record

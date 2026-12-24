@@ -38,6 +38,8 @@ make check
 | `make test-limits` | multi-replica over-admission and shared-budget test in compose (Q2, about 12 minutes) | local, manual workflow |
 | `make eval-cache` | semantic cache threshold sweep and FLAT vs HNSW check (Q3); needs Ollama with `all-minilm` and `nomic-embed-text`, and Docker | local, manual workflow |
 | `make eval-cache-data` | rebuild the Q3 pair sets in `eval/cache/data/` (about 2.5 h; needs Ollama with `qwen2.5:3b`) | local |
+| `make eval-cache-port` | M14: Q3's pairs embedded by the fp32, fp16 and int8 ONNX exports of all-MiniLM-L6-v2, in the wasm runtime under Node and natively, and by Ollama again (about 6 minutes; Node 22 and Docker, or `OLLAMA_URL`) | local, manual workflow |
+| `make bench-cache-trace` | M14: one seeded, repeat-heavy streaming load through one gateway with the exact cache off, on, and off again, recorded per request (about 4 minutes; Docker for Redis) | local, manual workflow |
 | `make bench-hedge` | hedging benchmark (Q4); live part needs a key | local, manual workflow |
 | `make eval-router` | router frontier (Q5): 5-fold cross-validation from the committed recordings and embeddings, offline, $0; writes the shipped weights | local, manual workflow |
 | `make eval-router-label` | Q5 labels: every candidate answers the 600 questions through the gateway (local ladder on Ollama by default, about 3 h on a laptop CPU; `MODELS=claude-...` with a key); resumes | local |

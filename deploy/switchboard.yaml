@@ -58,6 +58,10 @@ cache:
     # model (nomic-embed-text; ollama pull it), threshold (0.9989), index
     # (flat) and match_numbers (true) default to what the eval chose; a
     # lower threshold serves more rewordings and more wrong answers.
+    # The threshold belongs to one build of the embedder, not to the model:
+    # 0.9989 was calibrated on Ollama's nomic-embed-text. Another file of the
+    # same weights (a quantised one above all) or another runtime needs its
+    # own sweep before its false-hit rate is known (RESULTS.md, M14).
 
 # OpenTelemetry spans, one per pipeline stage, exported over OTLP/HTTP (to
 # Jaeger in compose). An empty endpoint turns tracing off: no spans and no

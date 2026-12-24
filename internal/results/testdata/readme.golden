@@ -13,6 +13,7 @@
 | [M11: is the list of ways a budget loses spend complete?](RESULTS.md#m11-is-the-list-of-ways-a-budget-loses-spend-complete) | Not measured yet | `make sim-budget` |
 | [M12: an unsettled hold becomes spend, without charging anything twice](RESULTS.md#m12-an-unsettled-hold-becomes-spend-without-charging-anything-twice) | Not measured yet | `make chaos-orphan`, `make sim-budget` |
 | [M13: what makes an outage slow, and what keeps the fleet degraded after it](RESULTS.md#m13-what-makes-an-outage-slow-and-what-keeps-the-fleet-degraded-after-it) | Not measured yet | `make chaos-probe`, `make chaos-retry` |
+| [M14: is the cache's threshold a property of the model, or of the build?](RESULTS.md#m14-is-the-caches-threshold-a-property-of-the-model-or-of-the-build) | Not measured yet | `make eval-cache-port`, `make bench-cache-trace` |
 
 Still to measure, with the commands to run: [To measure](RESULTS.md#to-measure)
 in RESULTS.md (among them the Claude rows, which need an API key, and Q2

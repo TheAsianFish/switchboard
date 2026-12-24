@@ -50,7 +50,10 @@ const (
 	DefaultCacheTimeout    = 250 * time.Millisecond
 	DefaultEmbedURL        = "http://localhost:11434"
 	DefaultEmbedModel      = "nomic-embed-text"
-	DefaultCacheThreshold  = 0.9989
+	// DefaultCacheThreshold was calibrated on Ollama's build of
+	// DefaultEmbedModel; another build or runtime of the same weights
+	// needs its own (RESULTS.md, M14).
+	DefaultCacheThreshold = 0.9989
 	// FLAT, not HNSW: every gateway lookup is filtered to one context,
 	// where both are equally fast and FLAT is exact, builds without
 	// background work and is smaller (RESULTS.md, Q3).

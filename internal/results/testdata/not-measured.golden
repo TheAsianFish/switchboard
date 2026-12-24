@@ -162,6 +162,18 @@ make chaos`, three runs each), raw files in `eval/results/m13-outage/`;
 Not measured yet. Run `make chaos-probe RUN=before`, `make chaos-probe
 RUN=after` and `make chaos-retry`, then `make results`.
 
+## M14: is the cache's threshold a property of the model, or of the build?
+
+Q3 calibrated its threshold on Ollama's builds of the embedders. Does it
+still hold when the same weights run as another file, or the same file in
+another runtime, and if not, does re-deriving it on that build recover the
+operating point? Commands: `make eval-cache-port`, raw files in
+`eval/results/m14-cache-port/`, and `make bench-cache-trace` for the
+recording at the end, in `eval/results/m14-cache-trace/`.
+
+Not measured yet. Run `make eval-cache-port` and `make bench-cache-trace`,
+then `make results`.
+
 ## Unmodified SDKs through the gateway
 
 Does a stock client stream a reply through the gateway, whichever wire

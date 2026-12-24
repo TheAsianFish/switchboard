@@ -1,0 +1,68 @@
+{
+  "config": {
+    "label": "cache-on",
+    "url": "http://127.0.0.1:18080",
+    "format": "openai",
+    "model": "fake",
+    "stream": true,
+    "rate": 200,
+    "duration_seconds": 60,
+    "warmup_seconds": 5,
+    "timeout_seconds": 30,
+    "max_in_flight": 1024,
+    "max_tokens": 0,
+    "repeat": 0.3,
+    "repeat_pool": 50,
+    "seed": 1,
+    "cache_directive": "exact"
+  },
+  "started_at": "2026-12-24T13:16:07.58982653Z",
+  "wall_seconds": 65.173,
+  "requests": 12000,
+  "warmup_requests": 1000,
+  "offered_rps": 200,
+  "achieved_rps": 200,
+  "peak_in_flight": 38,
+  "outcomes": {
+    "ok": 12000
+  },
+  "latency": {
+    "count": 12000,
+    "mean_ms": 128.4,
+    "p50_ms": 181.97,
+    "p90_ms": 186.531,
+    "p95_ms": 187.461,
+    "p99_ms": 189.019,
+    "p999_ms": 190.659,
+    "max_ms": 191.813
+  },
+  "ttft": {
+    "count": 12000,
+    "mean_ms": 15.404,
+    "p50_ms": 21.304,
+    "p90_ms": 22.264,
+    "p95_ms": 22.466,
+    "p99_ms": 22.883,
+    "p999_ms": 23.786,
+    "max_ms": 25.546
+  },
+  "send_delay": {
+    "count": 12000,
+    "mean_ms": 0.548,
+    "p50_ms": 0.549,
+    "p90_ms": 0.997,
+    "p95_ms": 1.054,
+    "p99_ms": 1.196,
+    "p999_ms": 1.42,
+    "max_ms": 1.801
+  },
+  "hardware": {
+    "num_cpu": 4,
+    "gomaxprocs": 4,
+    "goos": "linux",
+    "goarch": "amd64",
+    "go_version": "go1.27.0",
+    "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+    "kernel": "7.0.0-1024-azure"
+  }
+}

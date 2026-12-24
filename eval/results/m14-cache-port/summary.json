@@ -1,0 +1,1607 @@
+{
+  "commit": "f4619ec",
+  "date": "2026-12-24T13:02:45Z",
+  "command": "switchboard eval cache-port",
+  "hardware": {
+    "num_cpu": 4,
+    "gomaxprocs": 4,
+    "goos": "linux",
+    "goarch": "amd64",
+    "go_version": "go1.27.0",
+    "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+    "kernel": "7.0.0-1024-azure"
+  },
+  "target": 0.01,
+  "step": 0.0025,
+  "fine_from": 0.95,
+  "fine_step": 0.0001,
+  "reference_model": "all-minilm",
+  "reference_commit": "b4befc6",
+  "reference_date": "2026-10-27T16:01:12Z",
+  "reference_threshold": 0.9989,
+  "near_from": 0.99,
+  "sets": [
+    "paws-wiki",
+    "gsm8k-perturb"
+  ],
+  "arms": [
+    {
+      "name": "q3-committed",
+      "at_reference": [
+        {
+          "threshold": 0.9989,
+          "hit_rate": {
+            "k": 127,
+            "n": 3536,
+            "p": 0.035916,
+            "low": 0.030269,
+            "high": 0.042571
+          },
+          "false_hit_rate": {
+            "k": 27,
+            "n": 4464,
+            "p": 0.006048,
+            "low": 0.00416,
+            "high": 0.008786
+          }
+        },
+        {
+          "threshold": 0.9989,
+          "hit_rate": {
+            "k": 0,
+            "n": 329,
+            "p": 0,
+            "low": 0,
+            "high": 0.011541
+          },
+          "false_hit_rate": {
+            "k": 0,
+            "n": 500,
+            "p": 0,
+            "low": 0,
+            "high": 0.007624
+          }
+        }
+      ],
+      "own": {
+        "model": "q3-committed",
+        "guard": true,
+        "found": true,
+        "threshold": 0.9989,
+        "per_set": [
+          {
+            "threshold": 0.9989,
+            "hit_rate": {
+              "k": 127,
+              "n": 3536,
+              "p": 0.035916,
+              "low": 0.030269,
+              "high": 0.042571
+            },
+            "false_hit_rate": {
+              "k": 27,
+              "n": 4464,
+              "p": 0.006048,
+              "low": 0.00416,
+              "high": 0.008786
+            }
+          },
+          {
+            "threshold": 0.9989,
+            "hit_rate": {
+              "k": 0,
+              "n": 329,
+              "p": 0,
+              "low": 0,
+              "high": 0.011541
+            },
+            "false_hit_rate": {
+              "k": 0,
+              "n": 500,
+              "p": 0,
+              "low": 0,
+              "high": 0.007624
+            }
+          }
+        ],
+        "mean_hit_rate": 0.017958
+      }
+    },
+    {
+      "name": "ollama-batch",
+      "build": {
+        "file": "all-minilm:latest",
+        "sha256": "1b226e2802dbb772b5fc32a58f103ca1804ef7501331012de126ab22f67475ef",
+        "bytes": 45960996,
+        "runtime": "Ollama 0.40.11",
+        "quantization": "F16",
+        "batch": 64
+      },
+      "diffs": [
+        {
+          "set": "paws-wiki",
+          "pairs": 8000,
+          "mean": 0,
+          "sd": 0,
+          "abs_p50": 0,
+          "abs_p99": 0,
+          "abs_max": 0
+        },
+        {
+          "set": "gsm8k-perturb",
+          "pairs": 829,
+          "mean": 0,
+          "sd": 0,
+          "abs_p50": 0,
+          "abs_p99": 0,
+          "abs_max": 0
+        },
+        {
+          "set": "all",
+          "pairs": 8829,
+          "mean": 0,
+          "sd": 0,
+          "abs_p50": 0,
+          "abs_p99": 0,
+          "abs_max": 0
+        }
+      ],
+      "changed_side": [
+        0,
+        0
+      ],
+      "at_reference": [
+        {
+          "threshold": 0.9989,
+          "hit_rate": {
+            "k": 127,
+            "n": 3536,
+            "p": 0.035916,
+            "low": 0.030269,
+            "high": 0.042571
+          },
+          "false_hit_rate": {
+            "k": 27,
+            "n": 4464,
+            "p": 0.006048,
+            "low": 0.00416,
+            "high": 0.008786
+          }
+        },
+        {
+          "threshold": 0.9989,
+          "hit_rate": {
+            "k": 0,
+            "n": 329,
+            "p": 0,
+            "low": 0,
+            "high": 0.011541
+          },
+          "false_hit_rate": {
+            "k": 0,
+            "n": 500,
+            "p": 0,
+            "low": 0,
+            "high": 0.007624
+          }
+        }
+      ],
+      "own": {
+        "model": "ollama-batch",
+        "guard": true,
+        "found": true,
+        "threshold": 0.9989,
+        "per_set": [
+          {
+            "threshold": 0.9989,
+            "hit_rate": {
+              "k": 127,
+              "n": 3536,
+              "p": 0.035916,
+              "low": 0.030269,
+              "high": 0.042571
+            },
+            "false_hit_rate": {
+              "k": 27,
+              "n": 4464,
+              "p": 0.006048,
+              "low": 0.00416,
+              "high": 0.008786
+            }
+          },
+          {
+            "threshold": 0.9989,
+            "hit_rate": {
+              "k": 0,
+              "n": 329,
+              "p": 0,
+              "low": 0,
+              "high": 0.011541
+            },
+            "false_hit_rate": {
+              "k": 0,
+              "n": 500,
+              "p": 0,
+              "low": 0,
+              "high": 0.007624
+            }
+          }
+        ],
+        "mean_hit_rate": 0.017958
+      }
+    },
+    {
+      "name": "ollama",
+      "build": {
+        "file": "all-minilm:latest",
+        "sha256": "1b226e2802dbb772b5fc32a58f103ca1804ef7501331012de126ab22f67475ef",
+        "bytes": 45960996,
+        "runtime": "Ollama 0.40.11",
+        "quantization": "F16",
+        "batch": 1
+      },
+      "diffs": [
+        {
+          "set": "paws-wiki",
+          "pairs": 8000,
+          "mean": 0,
+          "sd": 0,
+          "abs_p50": 0,
+          "abs_p99": 0,
+          "abs_max": 0
+        },
+        {
+          "set": "gsm8k-perturb",
+          "pairs": 829,
+          "mean": 0,
+          "sd": 0,
+          "abs_p50": 0,
+          "abs_p99": 0,
+          "abs_max": 0
+        },
+        {
+          "set": "all",
+          "pairs": 8829,
+          "mean": 0,
+          "sd": 0,
+          "abs_p50": 0,
+          "abs_p99": 0,
+          "abs_max": 0
+        }
+      ],
+      "changed_side": [
+        0,
+        0
+      ],
+      "at_reference": [
+        {
+          "threshold": 0.9989,
+          "hit_rate": {
+            "k": 127,
+            "n": 3536,
+            "p": 0.035916,
+            "low": 0.030269,
+            "high": 0.042571
+          },
+          "false_hit_rate": {
+            "k": 27,
+            "n": 4464,
+            "p": 0.006048,
+            "low": 0.00416,
+            "high": 0.008786
+          }
+        },
+        {
+          "threshold": 0.9989,
+          "hit_rate": {
+            "k": 0,
+            "n": 329,
+            "p": 0,
+            "low": 0,
+            "high": 0.011541
+          },
+          "false_hit_rate": {
+            "k": 0,
+            "n": 500,
+            "p": 0,
+            "low": 0,
+            "high": 0.007624
+          }
+        }
+      ],
+      "own": {
+        "model": "ollama",
+        "guard": true,
+        "found": true,
+        "threshold": 0.9989,
+        "per_set": [
+          {
+            "threshold": 0.9989,
+            "hit_rate": {
+              "k": 127,
+              "n": 3536,
+              "p": 0.035916,
+              "low": 0.030269,
+              "high": 0.042571
+            },
+            "false_hit_rate": {
+              "k": 27,
+              "n": 4464,
+              "p": 0.006048,
+              "low": 0.00416,
+              "high": 0.008786
+            }
+          },
+          {
+            "threshold": 0.9989,
+            "hit_rate": {
+              "k": 0,
+              "n": 329,
+              "p": 0,
+              "low": 0,
+              "high": 0.011541
+            },
+            "false_hit_rate": {
+              "k": 0,
+              "n": 500,
+              "p": 0,
+              "low": 0,
+              "high": 0.007624
+            }
+          }
+        ],
+        "mean_hit_rate": 0.017958
+      }
+    },
+    {
+      "name": "fp32-wasm",
+      "build": {
+        "repo": "Xenova/all-MiniLM-L6-v2",
+        "revision": "751bff37182d3f1213fa05d7196b954e230abad9",
+        "file": "onnx/model.onnx",
+        "sha256": "759c3cd2b7fe7e93933ad23c4c9181b7396442a2ed746ec7c1d46192c469c46e",
+        "bytes": 90387606,
+        "runtime": "onnxruntime-web 1.31.0-dev.20260914-8d85527a0 (wasm)",
+        "library": "@huggingface/transformers 4.3.2",
+        "node": "v24.24.0",
+        "threads": 1,
+        "graph_optimisation": "all",
+        "batch": 1,
+        "max_tokens": 147
+      },
+      "diffs": [
+        {
+          "set": "paws-wiki",
+          "pairs": 8000,
+          "mean": 0.000052,
+          "sd": 0.000106,
+          "abs_p50": 0.000027,
+          "abs_p99": 0.00049,
+          "abs_max": 0.001812
+        },
+        {
+          "set": "gsm8k-perturb",
+          "pairs": 829,
+          "mean": 0.000016,
+          "sd": 0.000047,
+          "abs_p50": 0.000017,
+          "abs_p99": 0.000199,
+          "abs_max": 0.000305
+        },
+        {
+          "set": "all",
+          "pairs": 8829,
+          "mean": 0.000049,
+          "sd": 0.000102,
+          "abs_p50": 0.000026,
+          "abs_p99": 0.000461,
+          "abs_max": 0.001812
+        }
+      ],
+      "changed_side": [
+        0,
+        0
+      ],
+      "at_reference": [
+        {
+          "threshold": 0.9989,
+          "hit_rate": {
+            "k": 127,
+            "n": 3536,
+            "p": 0.035916,
+            "low": 0.030269,
+            "high": 0.042571
+          },
+          "false_hit_rate": {
+            "k": 27,
+            "n": 4464,
+            "p": 0.006048,
+            "low": 0.00416,
+            "high": 0.008786
+          }
+        },
+        {
+          "threshold": 0.9989,
+          "hit_rate": {
+            "k": 0,
+            "n": 329,
+            "p": 0,
+            "low": 0,
+            "high": 0.011541
+          },
+          "false_hit_rate": {
+            "k": 0,
+            "n": 500,
+            "p": 0,
+            "low": 0,
+            "high": 0.007624
+          }
+        }
+      ],
+      "own": {
+        "model": "fp32-wasm",
+        "guard": true,
+        "found": true,
+        "threshold": 0.9989,
+        "per_set": [
+          {
+            "threshold": 0.9989,
+            "hit_rate": {
+              "k": 127,
+              "n": 3536,
+              "p": 0.035916,
+              "low": 0.030269,
+              "high": 0.042571
+            },
+            "false_hit_rate": {
+              "k": 27,
+              "n": 4464,
+              "p": 0.006048,
+              "low": 0.00416,
+              "high": 0.008786
+            }
+          },
+          {
+            "threshold": 0.9989,
+            "hit_rate": {
+              "k": 0,
+              "n": 329,
+              "p": 0,
+              "low": 0,
+              "high": 0.011541
+            },
+            "false_hit_rate": {
+              "k": 0,
+              "n": 500,
+              "p": 0,
+              "low": 0,
+              "high": 0.007624
+            }
+          }
+        ],
+        "mean_hit_rate": 0.017958
+      }
+    },
+    {
+      "name": "fp16-wasm",
+      "build": {
+        "repo": "Xenova/all-MiniLM-L6-v2",
+        "revision": "751bff37182d3f1213fa05d7196b954e230abad9",
+        "file": "onnx/model_fp16.onnx",
+        "sha256": "2cdb5e58291813b6d6e248ed69010100246821a367fa17b1b81ae9483744533d",
+        "bytes": 45297825,
+        "runtime": "onnxruntime-web 1.31.0-dev.20260914-8d85527a0 (wasm)",
+        "library": "@huggingface/transformers 4.3.2",
+        "node": "v24.24.0",
+        "threads": 1,
+        "graph_optimisation": "all",
+        "batch": 1,
+        "max_tokens": 147
+      },
+      "diffs": [
+        {
+          "set": "paws-wiki",
+          "pairs": 8000,
+          "mean": 0.000058,
+          "sd": 0.00011,
+          "abs_p50": 0.000031,
+          "abs_p99": 0.000539,
+          "abs_max": 0.001737
+        },
+        {
+          "set": "gsm8k-perturb",
+          "pairs": 829,
+          "mean": 0.000025,
+          "sd": 0.000053,
+          "abs_p50": 0.00002,
+          "abs_p99": 0.000222,
+          "abs_max": 0.00032
+        },
+        {
+          "set": "all",
+          "pairs": 8829,
+          "mean": 0.000054,
+          "sd": 0.000107,
+          "abs_p50": 0.000029,
+          "abs_p99": 0.000519,
+          "abs_max": 0.001737
+        }
+      ],
+      "changed_side": [
+        0,
+        0
+      ],
+      "at_reference": [
+        {
+          "threshold": 0.9989,
+          "hit_rate": {
+            "k": 127,
+            "n": 3536,
+            "p": 0.035916,
+            "low": 0.030269,
+            "high": 0.042571
+          },
+          "false_hit_rate": {
+            "k": 27,
+            "n": 4464,
+            "p": 0.006048,
+            "low": 0.00416,
+            "high": 0.008786
+          }
+        },
+        {
+          "threshold": 0.9989,
+          "hit_rate": {
+            "k": 0,
+            "n": 329,
+            "p": 0,
+            "low": 0,
+            "high": 0.011541
+          },
+          "false_hit_rate": {
+            "k": 0,
+            "n": 500,
+            "p": 0,
+            "low": 0,
+            "high": 0.007624
+          }
+        }
+      ],
+      "own": {
+        "model": "fp16-wasm",
+        "guard": true,
+        "found": true,
+        "threshold": 0.9989,
+        "per_set": [
+          {
+            "threshold": 0.9989,
+            "hit_rate": {
+              "k": 127,
+              "n": 3536,
+              "p": 0.035916,
+              "low": 0.030269,
+              "high": 0.042571
+            },
+            "false_hit_rate": {
+              "k": 27,
+              "n": 4464,
+              "p": 0.006048,
+              "low": 0.00416,
+              "high": 0.008786
+            }
+          },
+          {
+            "threshold": 0.9989,
+            "hit_rate": {
+              "k": 0,
+              "n": 329,
+              "p": 0,
+              "low": 0,
+              "high": 0.011541
+            },
+            "false_hit_rate": {
+              "k": 0,
+              "n": 500,
+              "p": 0,
+              "low": 0,
+              "high": 0.007624
+            }
+          }
+        ],
+        "mean_hit_rate": 0.017958
+      }
+    },
+    {
+      "name": "int8-wasm",
+      "build": {
+        "repo": "Xenova/all-MiniLM-L6-v2",
+        "revision": "751bff37182d3f1213fa05d7196b954e230abad9",
+        "file": "onnx/model_quantized.onnx",
+        "sha256": "afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1",
+        "bytes": 22972370,
+        "runtime": "onnxruntime-web 1.31.0-dev.20260914-8d85527a0 (wasm)",
+        "library": "@huggingface/transformers 4.3.2",
+        "node": "v24.24.0",
+        "threads": 1,
+        "graph_optimisation": "all",
+        "batch": 1,
+        "max_tokens": 147
+      },
+      "diffs": [
+        {
+          "set": "paws-wiki",
+          "pairs": 8000,
+          "mean": -0.006973,
+          "sd": 0.00627,
+          "abs_p50": 0.007189,
+          "abs_p99": 0.025241,
+          "abs_max": 0.054325
+        },
+        {
+          "set": "gsm8k-perturb",
+          "pairs": 829,
+          "mean": -0.003161,
+          "sd": 0.004475,
+          "abs_p50": 0.003681,
+          "abs_p99": 0.017616,
+          "abs_max": 0.025201
+        },
+        {
+          "set": "all",
+          "pairs": 8829,
+          "mean": -0.006615,
+          "sd": 0.006224,
+          "abs_p50": 0.006889,
+          "abs_p99": 0.024329,
+          "abs_max": 0.054325
+        }
+      ],
+      "changed_side": [
+        138,
+        36
+      ],
+      "at_reference": [
+        {
+          "threshold": 0.9989,
+          "hit_rate": {
+            "k": 15,
+            "n": 3536,
+            "p": 0.004242,
+            "low": 0.002572,
+            "high": 0.006988
+          },
+          "false_hit_rate": {
+            "k": 4,
+            "n": 4464,
+            "p": 0.000896,
+            "low": 0.000349,
+            "high": 0.002302
+          }
+        },
+        {
+          "threshold": 0.9989,
+          "hit_rate": {
+            "k": 0,
+            "n": 329,
+            "p": 0,
+            "low": 0,
+            "high": 0.011541
+          },
+          "false_hit_rate": {
+            "k": 0,
+            "n": 500,
+            "p": 0,
+            "low": 0,
+            "high": 0.007624
+          }
+        }
+      ],
+      "own": {
+        "model": "int8-wasm",
+        "guard": true,
+        "found": true,
+        "threshold": 0.9936,
+        "per_set": [
+          {
+            "threshold": 0.9936,
+            "hit_rate": {
+              "k": 91,
+              "n": 3536,
+              "p": 0.025735,
+              "low": 0.021008,
+              "high": 0.031492
+            },
+            "false_hit_rate": {
+              "k": 28,
+              "n": 4464,
+              "p": 0.006272,
+              "low": 0.004343,
+              "high": 0.009051
+            }
+          },
+          {
+            "threshold": 0.9936,
+            "hit_rate": {
+              "k": 3,
+              "n": 329,
+              "p": 0.009119,
+              "low": 0.003106,
+              "high": 0.026462
+            },
+            "false_hit_rate": {
+              "k": 0,
+              "n": 500,
+              "p": 0,
+              "low": 0,
+              "high": 0.007624
+            }
+          }
+        ],
+        "mean_hit_rate": 0.017427
+      }
+    },
+    {
+      "name": "fp32-native",
+      "build": {
+        "repo": "Xenova/all-MiniLM-L6-v2",
+        "revision": "751bff37182d3f1213fa05d7196b954e230abad9",
+        "file": "onnx/model.onnx",
+        "sha256": "759c3cd2b7fe7e93933ad23c4c9181b7396442a2ed746ec7c1d46192c469c46e",
+        "bytes": 90387606,
+        "runtime": "onnxruntime-node 1.30.0 (native)",
+        "library": "@huggingface/transformers 4.3.2",
+        "node": "v24.24.0",
+        "threads": 1,
+        "graph_optimisation": "all",
+        "batch": 1,
+        "max_tokens": 147
+      },
+      "diffs": [
+        {
+          "set": "paws-wiki",
+          "pairs": 8000,
+          "mean": 0.000052,
+          "sd": 0.000106,
+          "abs_p50": 0.000027,
+          "abs_p99": 0.00049,
+          "abs_max": 0.001812
+        },
+        {
+          "set": "gsm8k-perturb",
+          "pairs": 829,
+          "mean": 0.000016,
+          "sd": 0.000047,
+          "abs_p50": 0.000017,
+          "abs_p99": 0.000199,
+          "abs_max": 0.000305
+        },
+        {
+          "set": "all",
+          "pairs": 8829,
+          "mean": 0.000049,
+          "sd": 0.000102,
+          "abs_p50": 0.000026,
+          "abs_p99": 0.000461,
+          "abs_max": 0.001812
+        }
+      ],
+      "changed_side": [
+        0,
+        0
+      ],
+      "at_reference": [
+        {
+          "threshold": 0.9989,
+          "hit_rate": {
+            "k": 127,
+            "n": 3536,
+            "p": 0.035916,
+            "low": 0.030269,
+            "high": 0.042571
+          },
+          "false_hit_rate": {
+            "k": 27,
+            "n": 4464,
+            "p": 0.006048,
+            "low": 0.00416,
+            "high": 0.008786
+          }
+        },
+        {
+          "threshold": 0.9989,
+          "hit_rate": {
+            "k": 0,
+            "n": 329,
+            "p": 0,
+            "low": 0,
+            "high": 0.011541
+          },
+          "false_hit_rate": {
+            "k": 0,
+            "n": 500,
+            "p": 0,
+            "low": 0,
+            "high": 0.007624
+          }
+        }
+      ],
+      "own": {
+        "model": "fp32-native",
+        "guard": true,
+        "found": true,
+        "threshold": 0.9989,
+        "per_set": [
+          {
+            "threshold": 0.9989,
+            "hit_rate": {
+              "k": 127,
+              "n": 3536,
+              "p": 0.035916,
+              "low": 0.030269,
+              "high": 0.042571
+            },
+            "false_hit_rate": {
+              "k": 27,
+              "n": 4464,
+              "p": 0.006048,
+              "low": 0.00416,
+              "high": 0.008786
+            }
+          },
+          {
+            "threshold": 0.9989,
+            "hit_rate": {
+              "k": 0,
+              "n": 329,
+              "p": 0,
+              "low": 0,
+              "high": 0.011541
+            },
+            "false_hit_rate": {
+              "k": 0,
+              "n": 500,
+              "p": 0,
+              "low": 0,
+              "high": 0.007624
+            }
+          }
+        ],
+        "mean_hit_rate": 0.017958
+      }
+    },
+    {
+      "name": "int8-native",
+      "build": {
+        "repo": "Xenova/all-MiniLM-L6-v2",
+        "revision": "751bff37182d3f1213fa05d7196b954e230abad9",
+        "file": "onnx/model_quantized.onnx",
+        "sha256": "afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1",
+        "bytes": 22972370,
+        "runtime": "onnxruntime-node 1.30.0 (native)",
+        "library": "@huggingface/transformers 4.3.2",
+        "node": "v24.24.0",
+        "threads": 1,
+        "graph_optimisation": "all",
+        "batch": 1,
+        "max_tokens": 147
+      },
+      "diffs": [
+        {
+          "set": "paws-wiki",
+          "pairs": 8000,
+          "mean": -0.006989,
+          "sd": 0.006353,
+          "abs_p50": 0.007198,
+          "abs_p99": 0.026636,
+          "abs_max": 0.06357
+        },
+        {
+          "set": "gsm8k-perturb",
+          "pairs": 829,
+          "mean": -0.003152,
+          "sd": 0.004388,
+          "abs_p50": 0.003689,
+          "abs_p99": 0.016478,
+          "abs_max": 0.025201
+        },
+        {
+          "set": "all",
+          "pairs": 8829,
+          "mean": -0.006629,
+          "sd": 0.006296,
+          "abs_p50": 0.006894,
+          "abs_p99": 0.025677,
+          "abs_max": 0.06357
+        }
+      ],
+      "changed_side": [
+        138,
+        36
+      ],
+      "at_reference": [
+        {
+          "threshold": 0.9989,
+          "hit_rate": {
+            "k": 15,
+            "n": 3536,
+            "p": 0.004242,
+            "low": 0.002572,
+            "high": 0.006988
+          },
+          "false_hit_rate": {
+            "k": 4,
+            "n": 4464,
+            "p": 0.000896,
+            "low": 0.000349,
+            "high": 0.002302
+          }
+        },
+        {
+          "threshold": 0.9989,
+          "hit_rate": {
+            "k": 0,
+            "n": 329,
+            "p": 0,
+            "low": 0,
+            "high": 0.011541
+          },
+          "false_hit_rate": {
+            "k": 0,
+            "n": 500,
+            "p": 0,
+            "low": 0,
+            "high": 0.007624
+          }
+        }
+      ],
+      "own": {
+        "model": "int8-native",
+        "guard": true,
+        "found": true,
+        "threshold": 0.9935,
+        "per_set": [
+          {
+            "threshold": 0.9935,
+            "hit_rate": {
+              "k": 94,
+              "n": 3536,
+              "p": 0.026584,
+              "low": 0.021773,
+              "high": 0.032422
+            },
+            "false_hit_rate": {
+              "k": 30,
+              "n": 4464,
+              "p": 0.00672,
+              "low": 0.004712,
+              "high": 0.009578
+            }
+          },
+          {
+            "threshold": 0.9935,
+            "hit_rate": {
+              "k": 4,
+              "n": 329,
+              "p": 0.012158,
+              "low": 0.004738,
+              "high": 0.030839
+            },
+            "false_hit_rate": {
+              "k": 0,
+              "n": 500,
+              "p": 0,
+              "low": 0,
+              "high": 0.007624
+            }
+          }
+        ],
+        "mean_hit_rate": 0.019371
+      }
+    },
+    {
+      "name": "int8-wasm-nograph",
+      "build": {
+        "repo": "Xenova/all-MiniLM-L6-v2",
+        "revision": "751bff37182d3f1213fa05d7196b954e230abad9",
+        "file": "onnx/model_quantized.onnx",
+        "sha256": "afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1",
+        "bytes": 22972370,
+        "runtime": "onnxruntime-web 1.31.0-dev.20260914-8d85527a0 (wasm)",
+        "library": "@huggingface/transformers 4.3.2",
+        "node": "v24.24.0",
+        "threads": 1,
+        "graph_optimisation": "disabled",
+        "batch": 1,
+        "max_tokens": 147
+      },
+      "diffs": [
+        {
+          "set": "paws-wiki",
+          "pairs": 8000,
+          "mean": -0.006948,
+          "sd": 0.006346,
+          "abs_p50": 0.007198,
+          "abs_p99": 0.026065,
+          "abs_max": 0.052615
+        },
+        {
+          "set": "gsm8k-perturb",
+          "pairs": 829,
+          "mean": -0.003161,
+          "sd": 0.004464,
+          "abs_p50": 0.003693,
+          "abs_p99": 0.016755,
+          "abs_max": 0.026293
+        },
+        {
+          "set": "all",
+          "pairs": 8829,
+          "mean": -0.006592,
+          "sd": 0.006291,
+          "abs_p50": 0.006873,
+          "abs_p99": 0.025665,
+          "abs_max": 0.052615
+        }
+      ],
+      "changed_side": [
+        138,
+        36
+      ],
+      "at_reference": [
+        {
+          "threshold": 0.9989,
+          "hit_rate": {
+            "k": 15,
+            "n": 3536,
+            "p": 0.004242,
+            "low": 0.002572,
+            "high": 0.006988
+          },
+          "false_hit_rate": {
+            "k": 4,
+            "n": 4464,
+            "p": 0.000896,
+            "low": 0.000349,
+            "high": 0.002302
+          }
+        },
+        {
+          "threshold": 0.9989,
+          "hit_rate": {
+            "k": 0,
+            "n": 329,
+            "p": 0,
+            "low": 0,
+            "high": 0.011541
+          },
+          "false_hit_rate": {
+            "k": 0,
+            "n": 500,
+            "p": 0,
+            "low": 0,
+            "high": 0.007624
+          }
+        }
+      ],
+      "own": {
+        "model": "int8-wasm-nograph",
+        "guard": true,
+        "found": true,
+        "threshold": 0.9936,
+        "per_set": [
+          {
+            "threshold": 0.9936,
+            "hit_rate": {
+              "k": 88,
+              "n": 3536,
+              "p": 0.024887,
+              "low": 0.020245,
+              "high": 0.03056
+            },
+            "false_hit_rate": {
+              "k": 27,
+              "n": 4464,
+              "p": 0.006048,
+              "low": 0.00416,
+              "high": 0.008786
+            }
+          },
+          {
+            "threshold": 0.9936,
+            "hit_rate": {
+              "k": 2,
+              "n": 329,
+              "p": 0.006079,
+              "low": 0.001669,
+              "high": 0.02189
+            },
+            "false_hit_rate": {
+              "k": 0,
+              "n": 500,
+              "p": 0,
+              "low": 0,
+              "high": 0.007624
+            }
+          }
+        ],
+        "mean_hit_rate": 0.015483
+      }
+    }
+  ],
+  "crosses": [
+    {
+      "a": "fp32-native",
+      "b": "fp32-wasm",
+      "diffs": [
+        {
+          "set": "paws-wiki",
+          "pairs": 8000,
+          "mean": 0,
+          "sd": 0,
+          "abs_p50": 0,
+          "abs_p99": 0.000001,
+          "abs_max": 0.000001
+        },
+        {
+          "set": "gsm8k-perturb",
+          "pairs": 829,
+          "mean": -0,
+          "sd": 0,
+          "abs_p50": 0,
+          "abs_p99": 0.000001,
+          "abs_max": 0.000001
+        },
+        {
+          "set": "all",
+          "pairs": 8829,
+          "mean": 0,
+          "sd": 0,
+          "abs_p50": 0,
+          "abs_p99": 0.000001,
+          "abs_max": 0.000001
+        }
+      ],
+      "near": {
+        "set": "all",
+        "pairs": 2822,
+        "mean": -0,
+        "sd": 0,
+        "abs_p50": 0,
+        "abs_p99": 0,
+        "abs_max": 0.000001
+      },
+      "a_at_b": [
+        {
+          "threshold": 0.9989,
+          "hit_rate": {
+            "k": 127,
+            "n": 3536,
+            "p": 0.035916,
+            "low": 0.030269,
+            "high": 0.042571
+          },
+          "false_hit_rate": {
+            "k": 27,
+            "n": 4464,
+            "p": 0.006048,
+            "low": 0.00416,
+            "high": 0.008786
+          }
+        },
+        {
+          "threshold": 0.9989,
+          "hit_rate": {
+            "k": 0,
+            "n": 329,
+            "p": 0,
+            "low": 0,
+            "high": 0.011541
+          },
+          "false_hit_rate": {
+            "k": 0,
+            "n": 500,
+            "p": 0,
+            "low": 0,
+            "high": 0.007624
+          }
+        }
+      ],
+      "b_at_a": [
+        {
+          "threshold": 0.9989,
+          "hit_rate": {
+            "k": 127,
+            "n": 3536,
+            "p": 0.035916,
+            "low": 0.030269,
+            "high": 0.042571
+          },
+          "false_hit_rate": {
+            "k": 27,
+            "n": 4464,
+            "p": 0.006048,
+            "low": 0.00416,
+            "high": 0.008786
+          }
+        },
+        {
+          "threshold": 0.9989,
+          "hit_rate": {
+            "k": 0,
+            "n": 329,
+            "p": 0,
+            "low": 0,
+            "high": 0.011541
+          },
+          "false_hit_rate": {
+            "k": 0,
+            "n": 500,
+            "p": 0,
+            "low": 0,
+            "high": 0.007624
+          }
+        }
+      ],
+      "both": 127,
+      "only_a": 0,
+      "only_b": 0
+    },
+    {
+      "a": "int8-native",
+      "b": "int8-wasm",
+      "diffs": [
+        {
+          "set": "paws-wiki",
+          "pairs": 8000,
+          "mean": -0.000016,
+          "sd": 0.002068,
+          "abs_p50": 0.000185,
+          "abs_p99": 0.008701,
+          "abs_max": 0.039997
+        },
+        {
+          "set": "gsm8k-perturb",
+          "pairs": 829,
+          "mean": 0.000008,
+          "sd": 0.001758,
+          "abs_p50": 0.000568,
+          "abs_p99": 0.006835,
+          "abs_max": 0.010345
+        },
+        {
+          "set": "all",
+          "pairs": 8829,
+          "mean": -0.000013,
+          "sd": 0.002041,
+          "abs_p50": 0.000221,
+          "abs_p99": 0.008588,
+          "abs_max": 0.039997
+        }
+      ],
+      "near": {
+        "set": "all",
+        "pairs": 1003,
+        "mean": -0.000113,
+        "sd": 0.000671,
+        "abs_p50": 0.000114,
+        "abs_p99": 0.002521,
+        "abs_max": 0.004092
+      },
+      "a_at_b": [
+        {
+          "threshold": 0.9936,
+          "hit_rate": {
+            "k": 88,
+            "n": 3536,
+            "p": 0.024887,
+            "low": 0.020245,
+            "high": 0.03056
+          },
+          "false_hit_rate": {
+            "k": 27,
+            "n": 4464,
+            "p": 0.006048,
+            "low": 0.00416,
+            "high": 0.008786
+          }
+        },
+        {
+          "threshold": 0.9936,
+          "hit_rate": {
+            "k": 2,
+            "n": 329,
+            "p": 0.006079,
+            "low": 0.001669,
+            "high": 0.02189
+          },
+          "false_hit_rate": {
+            "k": 0,
+            "n": 500,
+            "p": 0,
+            "low": 0,
+            "high": 0.007624
+          }
+        }
+      ],
+      "b_at_a": [
+        {
+          "threshold": 0.9935,
+          "hit_rate": {
+            "k": 98,
+            "n": 3536,
+            "p": 0.027715,
+            "low": 0.022796,
+            "high": 0.033659
+          },
+          "false_hit_rate": {
+            "k": 32,
+            "n": 4464,
+            "p": 0.007168,
+            "low": 0.005082,
+            "high": 0.010102
+          }
+        },
+        {
+          "threshold": 0.9935,
+          "hit_rate": {
+            "k": 4,
+            "n": 329,
+            "p": 0.012158,
+            "low": 0.004738,
+            "high": 0.030839
+          },
+          "false_hit_rate": {
+            "k": 0,
+            "n": 500,
+            "p": 0,
+            "low": 0,
+            "high": 0.007624
+          }
+        }
+      ],
+      "both": 84,
+      "only_a": 10,
+      "only_b": 7
+    },
+    {
+      "a": "int8-wasm-nograph",
+      "b": "int8-wasm",
+      "diffs": [
+        {
+          "set": "paws-wiki",
+          "pairs": 8000,
+          "mean": 0.000026,
+          "sd": 0.001969,
+          "abs_p50": 0.000187,
+          "abs_p99": 0.008205,
+          "abs_max": 0.029999
+        },
+        {
+          "set": "gsm8k-perturb",
+          "pairs": 829,
+          "mean": -0.000001,
+          "sd": 0.00161,
+          "abs_p50": 0.000444,
+          "abs_p99": 0.006233,
+          "abs_max": 0.008352
+        },
+        {
+          "set": "all",
+          "pairs": 8829,
+          "mean": 0.000023,
+          "sd": 0.001938,
+          "abs_p50": 0.000213,
+          "abs_p99": 0.008108,
+          "abs_max": 0.029999
+        }
+      ],
+      "near": {
+        "set": "all",
+        "pairs": 1003,
+        "mean": -0.000075,
+        "sd": 0.00065,
+        "abs_p50": 0.000119,
+        "abs_p99": 0.002521,
+        "abs_max": 0.00562
+      },
+      "a_at_b": [
+        {
+          "threshold": 0.9936,
+          "hit_rate": {
+            "k": 88,
+            "n": 3536,
+            "p": 0.024887,
+            "low": 0.020245,
+            "high": 0.03056
+          },
+          "false_hit_rate": {
+            "k": 27,
+            "n": 4464,
+            "p": 0.006048,
+            "low": 0.00416,
+            "high": 0.008786
+          }
+        },
+        {
+          "threshold": 0.9936,
+          "hit_rate": {
+            "k": 2,
+            "n": 329,
+            "p": 0.006079,
+            "low": 0.001669,
+            "high": 0.02189
+          },
+          "false_hit_rate": {
+            "k": 0,
+            "n": 500,
+            "p": 0,
+            "low": 0,
+            "high": 0.007624
+          }
+        }
+      ],
+      "b_at_a": [
+        {
+          "threshold": 0.9936,
+          "hit_rate": {
+            "k": 91,
+            "n": 3536,
+            "p": 0.025735,
+            "low": 0.021008,
+            "high": 0.031492
+          },
+          "false_hit_rate": {
+            "k": 28,
+            "n": 4464,
+            "p": 0.006272,
+            "low": 0.004343,
+            "high": 0.009051
+          }
+        },
+        {
+          "threshold": 0.9936,
+          "hit_rate": {
+            "k": 3,
+            "n": 329,
+            "p": 0.009119,
+            "low": 0.003106,
+            "high": 0.026462
+          },
+          "false_hit_rate": {
+            "k": 0,
+            "n": 500,
+            "p": 0,
+            "low": 0,
+            "high": 0.007624
+          }
+        }
+      ],
+      "both": 82,
+      "only_a": 6,
+      "only_b": 9
+    },
+    {
+      "a": "int8-wasm",
+      "b": "fp32-wasm",
+      "diffs": [
+        {
+          "set": "paws-wiki",
+          "pairs": 8000,
+          "mean": -0.007026,
+          "sd": 0.006257,
+          "abs_p50": 0.007224,
+          "abs_p99": 0.025301,
+          "abs_max": 0.053855
+        },
+        {
+          "set": "gsm8k-perturb",
+          "pairs": 829,
+          "mean": -0.003176,
+          "sd": 0.004475,
+          "abs_p50": 0.003689,
+          "abs_p99": 0.017815,
+          "abs_max": 0.025171
+        },
+        {
+          "set": "all",
+          "pairs": 8829,
+          "mean": -0.006664,
+          "sd": 0.006214,
+          "abs_p50": 0.006903,
+          "abs_p99": 0.024622,
+          "abs_max": 0.053855
+        }
+      ],
+      "near": {
+        "set": "all",
+        "pairs": 2822,
+        "mean": -0.006698,
+        "sd": 0.002556,
+        "abs_p50": 0.006533,
+        "abs_p99": 0.013709,
+        "abs_max": 0.019534
+      },
+      "a_at_b": [
+        {
+          "threshold": 0.9989,
+          "hit_rate": {
+            "k": 15,
+            "n": 3536,
+            "p": 0.004242,
+            "low": 0.002572,
+            "high": 0.006988
+          },
+          "false_hit_rate": {
+            "k": 4,
+            "n": 4464,
+            "p": 0.000896,
+            "low": 0.000349,
+            "high": 0.002302
+          }
+        },
+        {
+          "threshold": 0.9989,
+          "hit_rate": {
+            "k": 0,
+            "n": 329,
+            "p": 0,
+            "low": 0,
+            "high": 0.011541
+          },
+          "false_hit_rate": {
+            "k": 0,
+            "n": 500,
+            "p": 0,
+            "low": 0,
+            "high": 0.007624
+          }
+        }
+      ],
+      "b_at_a": [
+        {
+          "threshold": 0.9936,
+          "hit_rate": {
+            "k": 1027,
+            "n": 3536,
+            "p": 0.290441,
+            "low": 0.275712,
+            "high": 0.305625
+          },
+          "false_hit_rate": {
+            "k": 549,
+            "n": 4464,
+            "p": 0.122984,
+            "low": 0.113673,
+            "high": 0.132944
+          }
+        },
+        {
+          "threshold": 0.9936,
+          "hit_rate": {
+            "k": 14,
+            "n": 329,
+            "p": 0.042553,
+            "low": 0.025515,
+            "high": 0.070151
+          },
+          "false_hit_rate": {
+            "k": 0,
+            "n": 500,
+            "p": 0,
+            "low": 0,
+            "high": 0.007624
+          }
+        }
+      ],
+      "both": 65,
+      "only_a": 26,
+      "only_b": 62
+    }
+  ],
+  "showcase": {
+    "arm": "fp16-wasm",
+    "threshold": 0.9989,
+    "qualifies": true,
+    "rule": "The smallest export whose PAWS hit rate at its own threshold, in wasm, is inside fp32's 95% interval, at that export's threshold; if only fp32 qualifies, int8 at its own wasm threshold, with the hit rate it gives up shown."
+  }
+}

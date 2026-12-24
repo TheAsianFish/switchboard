@@ -2053,6 +2053,185 @@ not move: it is set by the cut's burst, which stays.
 - Retry run-3: `eb2ebf7`, 2026-11-13T21:29:51Z, `RETRY_INTERVAL=250ms REDIS_PERSIST=everysec make chaos`; AMD EPYC 9V74 80-Core Processor, 4 logical CPUs (GOMAXPROCS 4), linux/amd64, kernel 7.0.0-1019-azure, go1.27.0.
 - Cost: $0 (fake provider, no model).
 
+## M14: is the cache's threshold a property of the model, or of the build?
+
+Q3 calibrated its threshold on Ollama's builds of the embedders. Does it
+still hold when the same weights run as another file, or the same file in
+another runtime, and if not, does re-deriving it on that build recover the
+operating point? Commands: `make eval-cache-port`, raw files in
+`eval/results/m14-cache-port/`, and `make bench-cache-trace` for the
+recording at the end, in `eval/results/m14-cache-trace/`.
+
+**Method.** Q3's two pair sets, embedded by three ONNX exports of
+all-MiniLM-L6-v2 (`eval/cacheport/models.json` pins the revision and each
+file's sha256) through transformers.js under Node: in `onnxruntime-web`'s
+wasm runtime, which is what a browser runs, and fp32 and int8 again in the
+native runtime. One text per call and one thread everywhere, because the int8
+export's dynamic quantisation takes its range from the whole batch. The
+longest text has 147 tokens of the model's 512, so none was cut. Ollama
+runs again twice: with Q3's 64 texts per call, the noise floor, and one at
+a time. Each pair's cosine is subtracted from the committed Q3 one for
+`all-minilm`. The sweep and the rule are Q3's (the lowest threshold whose
+Wilson 95% upper bound on the false-hit rate is at most 1% on every pair
+set, number guard on), with 0.0001 steps from 0.95 instead of 0.99, since
+int8's cosines sit lower. The hypotheses, their bars and the page's rule
+below are in PLAN.md (M14), written before the run.
+
+**How far each build is from the committed cosines** (all 8,829 pairs;
+"changed side" counts pairs that cross 0.9989 in either direction, before
+the number guard):
+
+| Build | File | Size | Runtime | Mean difference | SD | p50 (absolute) | p99 (absolute) | Max (absolute) | Changed side |
+|-------|------|-----:|---------|----------------:|---:|---------------:|---------------:|---------------:|-------------:|
+| `ollama-batch` | all-minilm:latest (F16) | 46.0 MB | Ollama 0.40.11, 64 texts per call | +0.000000 | 0.000000 | 0.000000 | 0.000000 | 0.000000 | 0 of 8,829 |
+| `ollama` | all-minilm:latest (F16) | 46.0 MB | Ollama 0.40.11 | +0.000000 | 0.000000 | 0.000000 | 0.000000 | 0.000000 | 0 of 8,829 |
+| `fp32-wasm` | onnx/model.onnx | 90.4 MB | onnxruntime-web 1.31.0-dev.20260914-8d85527a0 (wasm) | +0.000049 | 0.000102 | 0.000026 | 0.000461 | 0.001812 | 0 of 8,829 |
+| `fp16-wasm` | onnx/model_fp16.onnx | 45.3 MB | onnxruntime-web 1.31.0-dev.20260914-8d85527a0 (wasm) | +0.000054 | 0.000107 | 0.000029 | 0.000519 | 0.001737 | 0 of 8,829 |
+| `int8-wasm` | onnx/model_quantized.onnx | 23.0 MB | onnxruntime-web 1.31.0-dev.20260914-8d85527a0 (wasm) | -0.006615 | 0.006224 | 0.006889 | 0.024329 | 0.054325 | 174 of 8,829 |
+| `fp32-native` | onnx/model.onnx | 90.4 MB | onnxruntime-node 1.30.0 (native) | +0.000049 | 0.000102 | 0.000026 | 0.000461 | 0.001812 | 0 of 8,829 |
+| `int8-native` | onnx/model_quantized.onnx | 23.0 MB | onnxruntime-node 1.30.0 (native) | -0.006629 | 0.006296 | 0.006894 | 0.025677 | 0.063570 | 174 of 8,829 |
+| `int8-wasm-nograph` | onnx/model_quantized.onnx | 23.0 MB | onnxruntime-web 1.31.0-dev.20260914-8d85527a0 (wasm), graph rewrites off | -0.006592 | 0.006291 | 0.006873 | 0.025665 | 0.052615 | 174 of 8,829 |
+
+**What each build serves**, at Q3's threshold and at the one Q3's rule
+picks on that build. PAWS hit and false-hit rates with Wilson 95%
+intervals; the number guard rejects every GSM8K negative, so only its hit
+rate is shown.
+
+| Build | PAWS hits at 0.9989 | PAWS false hits | GSM8K hits | Own threshold | PAWS hits there | PAWS false hits | GSM8K hits |
+|-------|---------------:|----------------:|-----------:|--------------:|----------------:|----------------:|-----------:|
+| `q3-committed` | 3.6% (3.0–4.3) | 0.6% (0.4–0.9) | 0.0% (0.0–1.2) | 0.9989 | 3.6% (3.0–4.3) | 0.6% (0.4–0.9) | 0.0% (0.0–1.2) |
+| `ollama-batch` | 3.6% (3.0–4.3) | 0.6% (0.4–0.9) | 0.0% (0.0–1.2) | 0.9989 | 3.6% (3.0–4.3) | 0.6% (0.4–0.9) | 0.0% (0.0–1.2) |
+| `ollama` | 3.6% (3.0–4.3) | 0.6% (0.4–0.9) | 0.0% (0.0–1.2) | 0.9989 | 3.6% (3.0–4.3) | 0.6% (0.4–0.9) | 0.0% (0.0–1.2) |
+| `fp32-wasm` | 3.6% (3.0–4.3) | 0.6% (0.4–0.9) | 0.0% (0.0–1.2) | 0.9989 | 3.6% (3.0–4.3) | 0.6% (0.4–0.9) | 0.0% (0.0–1.2) |
+| `fp16-wasm` | 3.6% (3.0–4.3) | 0.6% (0.4–0.9) | 0.0% (0.0–1.2) | 0.9989 | 3.6% (3.0–4.3) | 0.6% (0.4–0.9) | 0.0% (0.0–1.2) |
+| `int8-wasm` | 0.4% (0.3–0.7) | 0.1% (0.0–0.2) | 0.0% (0.0–1.2) | 0.9936 | 2.6% (2.1–3.1) | 0.6% (0.4–0.9) | 0.9% (0.3–2.6) |
+| `fp32-native` | 3.6% (3.0–4.3) | 0.6% (0.4–0.9) | 0.0% (0.0–1.2) | 0.9989 | 3.6% (3.0–4.3) | 0.6% (0.4–0.9) | 0.0% (0.0–1.2) |
+| `int8-native` | 0.4% (0.3–0.7) | 0.1% (0.0–0.2) | 0.0% (0.0–1.2) | 0.9935 | 2.7% (2.2–3.2) | 0.7% (0.5–1.0) | 1.2% (0.5–3.1) |
+| `int8-wasm-nograph` | 0.4% (0.3–0.7) | 0.1% (0.0–0.2) | 0.0% (0.0–1.2) | 0.9936 | 2.5% (2.0–3.1) | 0.6% (0.4–0.9) | 0.6% (0.2–2.2) |
+
+**One build against another.** The differences are between the two arms'
+cosines. The next columns swap the thresholds: each arm's PAWS hits /
+false hits at the threshold derived on the other. The last three count the
+PAWS paraphrases served by both, each at its own threshold, and by one only.
+
+| A | B | p50 | p99 | Max | A's / B's own threshold | A at B's threshold | B at A's threshold | Both | Only A | Only B |
+|---|---|----:|----:|----:|------------------------:|-------------------:|-------------------:|-----:|-------:|-------:|
+| `fp32-native` | `fp32-wasm` | 0.000000 | 0.000001 | 0.000001 | 0.9989 / 0.9989 | 3.6% (3.0–4.3) / 0.6% (0.4–0.9) | 3.6% (3.0–4.3) / 0.6% (0.4–0.9) | 127 | 0 | 0 |
+| `int8-native` | `int8-wasm` | 0.000221 | 0.008588 | 0.039997 | 0.9935 / 0.9936 | 2.5% (2.0–3.1) / 0.6% (0.4–0.9) | 2.8% (2.3–3.4) / 0.7% (0.5–1.0) | 84 | 10 | 7 |
+| `int8-wasm-nograph` | `int8-wasm` | 0.000213 | 0.008108 | 0.029999 | 0.9936 / 0.9936 | 2.5% (2.0–3.1) / 0.6% (0.4–0.9) | 2.6% (2.1–3.1) / 0.6% (0.4–0.9) | 82 | 6 | 9 |
+| `int8-wasm` | `fp32-wasm` | 0.006903 | 0.024622 | 0.053855 | 0.9936 / 0.9989 | 0.4% (0.3–0.7) / 0.1% (0.0–0.2) | 29.0% (27.6–30.6) / 12.3% (11.4–13.3) | 65 | 26 | 62 |
+
+**Hypotheses (PLAN.md, M14) against the run.**
+
+| Hypothesis | Measured | Held |
+|------------|----------|------|
+| H14.1: Ollama against itself differs by at most 0.00001 at p99 | p99 0.000000, max 0.000000 over 8,829 pairs | yes |
+| H14.2: fp32 differs from Ollama by under 0.0005 at p99, and at 0.9989 its PAWS false-hit rate is at most 1% with a hit rate inside Q3's interval | p99 0.000461; false hits 0.6% (0.4–0.9); hits 3.6% (3.0–4.3) against Q3's 3.6% (3.0–4.3) | yes |
+| H14.3: int8 at 0.9989 keeps the false-hit bound and its PAWS hit rate falls under 1% | false hits 0.1% (0.0–0.2); hits 0.4% (0.3–0.7) | yes |
+| H14.4: at its own threshold int8 serves under half of fp32's PAWS hit rate | 2.6% (2.1–3.1) at 0.9936 against 3.6% (3.0–4.3) at 0.9989 | no |
+| H14.5: native and wasm differ by more than 0.001 at p99 on the int8 file and by under 0.0001 on fp32 | int8 p99 0.008588; fp32 p99 0.000001 | yes |
+
+**Reading it.** The threshold belongs to the build, and the line runs
+between half precision and int8. fp32 and fp16 move the
+typical pair by 0.000026 and 0.000029 (0 of 8,829 and 0 of 8,829 pairs
+change side), so Q3's threshold
+and its rates carry over to them. Ollama's own file is half precision.
+int8 lowers the typical cosine by several times the threshold's distance
+from 1. At Q3's threshold that fails safe: false hits fall with the hits,
+and the cache quietly stops serving (0.4% (0.3–0.7) of the paraphrases). The
+other direction does not. A threshold calibrated on int8 (0.9936) and
+then used with fp32 gives 12.30% (11.37–13.29) false hits: a smaller model
+swapped for a better one, with the setting left alone, breaks the bound.
+
+Recalibrating recovers more than predicted. At its own threshold int8 serves
+72% of what fp32 does, so H14.4's "under half" failed: a new
+threshold undoes the part of the error that pairs share, and near the
+threshold that is most of it. Over all pairs int8's error is spread as widely
+as it is shifted (standard deviation 0.006224), but most pairs score
+well below the threshold. On the 2,822 pairs fp32 scores at 0.99 or
+above, int8 differs by -0.006698 on average with a standard deviation of
+0.002556. (This split was made after the run, to explain the failed
+prediction.) The spread that remains reorders pairs, so it is a real loss: 62 paraphrases are served by fp32 only and
+26 by int8 only (exact sign test, p = 0.00016, which treats the
+pairs as independent although PAWS reuses sentences). The two builds do not
+serve the same set less some; they agree on 65.
+
+An int8 file is also not one build. The native and wasm runtimes disagree
+by 0.008588 at p99 on it, as H14.5 predicted, and by nothing that matters
+on fp32. But the control says this is not about wasm: turning off the
+graph rewrites inside the same wasm runtime moves the cosines as much
+(0.008108). A plausible cause, not tested here, is dynamic quantisation
+itself: each layer's 8-bit range is taken from the values it sees, so a
+last-bit difference early on can move a rounding step for the whole
+layer, where fp32 only carries the last bit along. The swapped thresholds
+say how much it costs: false hits of 0.60% (0.42–0.88) for native at wasm's
+threshold and 0.72% (0.51–1.01) the other way, so the rates move little, but
+the bound is met with so little room that the upper end can cross 1%.
+
+**The build the browser page uses.** The smallest export whose PAWS hit rate at its own threshold, in wasm, is inside fp32's 95% interval, at that export's threshold; if only fp32 qualifies, int8 at its own wasm threshold, with the hit rate it gives up shown. That is `fp16-wasm` (45.3 MB) at 0.9989, serving 3.6% (3.0–4.3) of the PAWS paraphrases.
+
+- Hardware: AMD EPYC 9V45 96-Core Processor, 4 logical CPUs (GOMAXPROCS 4), linux/amd64, kernel 7.0.0-1024-azure, go1.27.0.
+- Commit: `f4619ec`, run 2026-12-24; compared with Q3's run at `b4befc6`.
+- Command: `switchboard eval cache-port`.
+- Cost: $0 (local models only).
+
+**The exact cache off and on, recorded.** One gateway with Redis, streamed
+requests at 200 per second for 60 s after a 5 s warm-up, 30% of them
+reusing one of 50 prompts and the rest unique, against a fake provider
+whose first token takes 20ms. The three runs send the same prompts at the
+same offsets; `off-2` repeats `off`, to show what two identical runs differ
+by. Every request's time and cache status is in the raw files, which the
+browser page will replay as a recording. Time to first token in ms:
+
+| Run | Requests | Count | p50 | p90 | p99 | Mean | Errors | Send delay p99 |
+|-----|----------|------:|----:|----:|----:|-----:|-------:|---------------:|
+| off | all | 12,000 | 21.40 | 22.13 | 22.79 | 21.42 | 0 | 1.29 |
+| on | all | 12,000 | 21.30 | 22.26 | 22.88 | 15.40 | 0 | 1.20 |
+| on | hits | 3,629 | 0.95 | 1.39 | 1.93 | 0.94 | 0 | 1.20 |
+| on | misses | 8,371 | 21.68 | 22.38 | 22.96 | 21.68 | 0 | 1.20 |
+| off-2 | all | 12,000 | 21.41 | 22.15 | 22.85 | 21.43 | 0 | 1.30 |
+
+30.2% of the requests hit. The prediction was arithmetic, not a finding:
+the mean moves by the hit share times the gap between a hit and a miss,
+-6.27 ms, and it moved -6.02 ms (+0.01 ms between the two off runs). The
+p99 was predicted to stay within 0.5 ms, because the slowest hundredth are
+all misses: it moved +0.09 ms, and +0.06 ms between the two off runs.
+
+**When a semantic lookup pays for itself (a derivation, not a
+measurement).** The lookup adds one embedding to every request, 36.31 ms
+(Q1's semantic step, time to first token at p50), and replaces the
+provider's first token by a hit's 0.95 ms (above) on the requests it
+serves. It serves 5.6% (4.9–6.4) of true rewordings (Q3, PAWS,
+`nomic-embed-text`). So the mean first token breaks even when the provider's is
+
+| Share of requests that reword a stored prompt | Break-even first token (s) |
+|----------------------------------------------:|---------------------------:|
+| 100% | 0.7 |
+| 30% | 2.2 |
+| 10% | 6.5 |
+
+This counts time only. A hit also saves the provider's price and the rest
+of the reply. PAWS is a set of deliberately hard pairs and not traffic, so a
+real workload's hit rate, and with it the break-even, will differ; the false
+hits cost what a wrong answer costs.
+
+- Hardware: AMD EPYC 9V45 96-Core Processor, 4 logical CPUs (GOMAXPROCS 4), linux/amd64, kernel 7.0.0-1024-azure, go1.27.0 (generator, gateway, fake provider and `redis:8` on one machine).
+- Commit: `c6ff341`, `RATE=200 DURATION=60s WARMUP=5s REPEAT=0.3 SEED=1 eval/bench/cache-trace.sh`.
+- Cost: $0 (fake provider, no model).
+
+**Limitations.**
+
+- One model. The gateway ships `nomic-embed-text`, which was not
+  re-exported here; its threshold was also calibrated on one build, so
+  the same question is open for it.
+- Each build's own threshold is chosen and scored on the same pairs, as in
+  Q3, so the rates there are optimistic for every arm alike.
+- The arms ran on one CPU. int8 kernels differ between instruction sets, so
+  another machine's int8 cosines may differ again; not measured.
+- The native and wasm packages are different ONNX Runtime versions (the
+  ones transformers.js pins), so that comparison is between two shipped
+  runtimes, not two compilations of one source.
+
 ## Unmodified SDKs through the gateway
 
 Does a stock client stream a reply through the gateway, whichever wire
@@ -2219,6 +2398,12 @@ observed.
   client gives up, and the breaker never hears of it. Non-streamed
   requests are not covered either: their reply arrives whole, so only the
   provider's `timeout` bounds them. Neither case is measured.
+- **The gateway cannot tell that its embedder's build changed.** The
+  semantic threshold is calibrated on one build, and the config names only
+  a model. If the server behind `embed_url` starts serving another file
+  under the same name, nothing warns: going to int8 loses the hits, and
+  going from an int8-calibrated threshold to fp32 gave 12.30% (11.37–13.29) false
+  hits in M14.
 - **A `LOADING` Redis was not reached under load.** M9's append-only file
   loaded in tens of milliseconds and no replica called during it; the integration
   test shows a `LOADING` reply degrades like an unreachable store and
