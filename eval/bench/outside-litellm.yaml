@@ -1,0 +1,24 @@
+# LiteLLM proxy config for `make bench-outside` (M15): one model, passthrough
+# to the same `switchboard fake-provider` the other arms use. No database, no
+# Redis, no response cache, no callbacks. The master key comes from
+# LITELLM_MASTER_KEY (the image refuses to start without one); outside.sh
+# sets it to the key the other gateway has.
+model_list:
+  - model_name: fake
+    litellm_params:
+      model: openai/fake
+      api_base: http://127.0.0.1:19101/v1
+      api_key: sk-upstream      # the fake provider ignores it
+litellm_settings:
+  # From LiteLLM's production page: debug logging off, JSON logs. outside.sh
+  # sets the page's LITELLM_LOG=ERROR and LITELLM_MODE=PRODUCTION too.
+  set_verbose: false
+  json_logs: true
+  request_timeout: 30           # as the other gateway's provider timeout
+  num_retries: 0
+  telemetry: false
+  callbacks: []
+  success_callback: []
+  failure_callback: []
+general_settings:
+  disable_error_logs: true

@@ -4,7 +4,7 @@ BIN := $(CURDIR)/bin
 GOLANGCI := $(BIN)/golangci-lint
 export GOTOOLCHAIN ?= auto
 
-.PHONY: help tools check fmt vet lint test build test-integration dev fleet bench test-limits bench-hedge bench-stall chaos chaos-flap chaos-orphan chaos-probe chaos-retry chaos-persist bench-persist sim-budget eval-cache eval-cache-data eval-cache-port bench-cache-trace eval-router eval-router-data eval-router-embed eval-router-label sdk-smoke record-fixtures results ui ui-check docker dist check-install clean
+.PHONY: help tools check fmt vet lint test build test-integration dev fleet bench test-limits bench-hedge bench-stall chaos chaos-flap chaos-orphan chaos-probe chaos-retry chaos-persist bench-persist sim-budget eval-cache eval-cache-data eval-cache-port bench-cache-trace bench-outside eval-router eval-router-data eval-router-embed eval-router-label sdk-smoke record-fixtures results ui ui-check docker dist check-install clean
 
 help: ## list targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -74,6 +74,9 @@ eval-cache-port: ## M14: Q3's pairs under the fp32, fp16 and int8 ONNX exports o
 
 bench-cache-trace: ## M14: one seeded repeat-heavy load with the exact cache off and on, recorded per request (Docker for Redis; about 4 minutes)
 	eval/bench/cache-trace.sh
+
+bench-outside: ## M15: passthrough overhead of Switchboard and the LiteLLM proxy on the same two CPUs (Docker, four CPUs, a 2.5 GB image; about an hour)
+	eval/bench/outside.sh
 
 ROUTER_MODELS := qwen2.5:0.5b,qwen2.5:1.5b,qwen2.5:3b
 
