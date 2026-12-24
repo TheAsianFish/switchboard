@@ -71,6 +71,9 @@ type Record struct {
 	// RetryAfter is the response's Retry-After header, absent when it had
 	// none.
 	RetryAfter string `json:"retry_after,omitempty"`
+	// ReportedMS is the target's own overhead figure from
+	// Config.OverheadHeader, absent when the reply carried none.
+	ReportedMS *float64 `json:"reported_overhead_ms,omitempty"`
 	// Pool is the pool prompt the request reused, absent for a unique
 	// prompt.
 	Pool *int `json:"pool,omitempty"`
@@ -99,6 +102,10 @@ func record(cfg *Config, i int, r scheduled, start time.Time) Record {
 	if !r.firstToken.IsZero() {
 		v := round3(ms(r.firstToken.Sub(r.at)))
 		rec.TTFTMS = &v
+	}
+	if r.reported != nil {
+		v := round3(ms(*r.reported))
+		rec.ReportedMS = &v
 	}
 	if slot := PoolSlot(cfg.Seed, i, cfg.Repeat, cfg.RepeatPool); slot >= 0 {
 		rec.Pool = &slot

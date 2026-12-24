@@ -466,3 +466,36 @@ func TestMainUsage(t *testing.T) {
 		t.Errorf("bad flag: exit %d", code)
 	}
 }
+
+// TestRunRecordsOverheadHeader: the target's own figure is kept per
+// request, in the result and the log, and a value that is not a number is
+// left out instead of read as zero.
+func TestRunRecordsOverheadHeader(t *testing.T) {
+	t.Parallel()
+	var n atomic.Int64
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		v := "2.5"
+		if n.Add(1)%2 == 0 {
+			v = "None"
+		}
+		w.Header().Set("X-Own-Overhead", v)
+		okJSON(w)
+	}))
+	defer srv.Close()
+	var log bytes.Buffer
+	cfg := Config{URL: srv.URL, Rate: 100, Duration: 200 * time.Millisecond, KeepSamples: true, OverheadHeader: "x-own-overhead", Log: &log}
+	res, err := Run(context.Background(), cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Reported == nil || res.Reported.Count != 10 || res.Reported.P50 != 2.5 || len(res.Samples.ReportedMS) != 10 {
+		t.Errorf("reported = %+v, samples %v", res.Reported, res.Samples.ReportedMS)
+	}
+	if got := strings.Count(log.String(), `"reported_overhead_ms":2.5`); got != 10 {
+		t.Errorf("%d log lines carry the figure, want 10", got)
+	}
+	cfg.OverheadHeader = ""
+	if res, err = Run(context.Background(), cfg); err != nil || res.Reported != nil || res.Samples.ReportedMS != nil {
+		t.Errorf("without the option: %+v, %v", res, err)
+	}
+}

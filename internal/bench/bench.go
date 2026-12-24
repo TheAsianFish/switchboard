@@ -85,6 +85,10 @@ type Config struct {
 	// CacheDirective, if set, is sent as the gateway's cache directive
 	// header (off, exact or semantic) on every request.
 	CacheDirective string
+	// OverheadHeader, if set, names a response header in which the target
+	// reports its own overhead in milliseconds. Its value is recorded per
+	// request beside the client-side latency.
+	OverheadHeader string
 	// Log, if set, receives one JSON line per scheduled request when the
 	// run ends, warm-up included, in schedule order (see Record).
 	Log io.Writer
@@ -155,6 +159,7 @@ type ConfigEcho struct {
 	RepeatPool     int     `json:"repeat_pool,omitempty"`
 	Seed           uint64  `json:"seed,omitempty"`
 	CacheDirective string  `json:"cache_directive,omitempty"`
+	OverheadHeader string  `json:"overhead_header,omitempty"`
 }
 
 func echo(c Config) ConfigEcho {
@@ -175,6 +180,7 @@ func echo(c Config) ConfigEcho {
 		e.Repeat, e.RepeatPool, e.Seed = c.Repeat, c.RepeatPool, c.Seed
 	}
 	e.CacheDirective = c.CacheDirective
+	e.OverheadHeader = c.OverheadHeader
 	return e
 }
 
@@ -209,8 +215,13 @@ type Result struct {
 	// to Latency for non-streamed requests.
 	TTFT Stats `json:"ttft"`
 	// SendDelay is actual send time minus scheduled time.
-	SendDelay Stats    `json:"send_delay"`
-	Hardware  Hardware `json:"hardware"`
+	SendDelay Stats `json:"send_delay"`
+	// Reported is the overhead the target reported in
+	// Config.OverheadHeader, over the successful requests whose reply
+	// carried a number there (Count says how many did). Nil without the
+	// option.
+	Reported *Stats   `json:"reported_overhead,omitempty"`
+	Hardware Hardware `json:"hardware"`
 	// Samples holds the per-request values behind Latency and TTFT when
 	// Config.KeepSamples is set.
 	Samples *Samples `json:"samples,omitempty"`
@@ -222,6 +233,9 @@ type Result struct {
 type Samples struct {
 	LatencyMS []float64 `json:"latency_ms"`
 	TTFTMS    []float64 `json:"ttft_ms"`
+	// ReportedMS is the target's own overhead figure per request, for the
+	// requests that carried one.
+	ReportedMS []float64 `json:"reported_overhead_ms,omitempty"`
 }
 
 // Errors is the number of measured requests whose outcome was not ok,
@@ -341,7 +355,7 @@ func summarise(cfg Config, rs []scheduled, start, end time.Time) *Result {
 		WallSeconds: round3(end.Sub(start).Seconds()),
 		Outcomes:    map[string]int{},
 	}
-	var latency, ttft, delay []time.Duration
+	var latency, ttft, delay, reported []time.Duration
 	for _, r := range rs {
 		if r.warmup {
 			res.WarmupRequests++
@@ -362,14 +376,24 @@ func summarise(cfg Config, rs []scheduled, start, end time.Time) *Result {
 		if !r.firstToken.IsZero() {
 			ttft = append(ttft, r.firstToken.Sub(r.at))
 		}
+		if r.reported != nil {
+			reported = append(reported, *r.reported)
+		}
 	}
 	res.OfferedRate = round3(float64(res.Requests) / cfg.Duration.Seconds())
 	res.AchievedRate = round3(float64(res.Outcomes[OutcomeOK]) / cfg.Duration.Seconds())
 	res.Latency = Summarise(latency)
 	res.TTFT = Summarise(ttft)
 	res.SendDelay = Summarise(delay)
+	if cfg.OverheadHeader != "" {
+		s := Summarise(reported)
+		res.Reported = &s
+	}
 	if cfg.KeepSamples {
 		res.Samples = &Samples{LatencyMS: millis(latency), TTFTMS: millis(ttft)}
+		if len(reported) > 0 {
+			res.Samples.ReportedMS = millis(reported)
+		}
 	}
 	return res
 }
