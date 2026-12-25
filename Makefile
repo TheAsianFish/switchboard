@@ -4,7 +4,7 @@ BIN := $(CURDIR)/bin
 GOLANGCI := $(BIN)/golangci-lint
 export GOTOOLCHAIN ?= auto
 
-.PHONY: help tools check fmt vet lint test build test-integration dev fleet bench test-limits bench-hedge bench-stall chaos chaos-flap chaos-orphan chaos-probe chaos-retry chaos-persist bench-persist sim-budget eval-cache eval-cache-data eval-cache-port bench-cache-trace bench-outside eval-router eval-router-data eval-router-embed eval-router-label sdk-smoke record-fixtures results ui ui-check docker dist check-install clean
+.PHONY: help tools check fmt vet lint test build test-integration dev fleet bench test-limits bench-hedge bench-stall chaos chaos-flap chaos-orphan chaos-probe chaos-retry chaos-persist bench-persist sim-budget eval-cache eval-cache-data eval-cache-port bench-cache-trace bench-outside eval-router eval-router-data eval-router-embed eval-router-label sdk-smoke record-fixtures results ui ui-check site site-assets site-data site-check bench-site docker dist check-install clean
 
 help: ## list targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -39,6 +39,25 @@ ui-check: ## typecheck, lint, test and rebuild the admin page; fails if the comm
 	@if [ -n "$$(git status --porcelain -- internal/admin/ui/dist | grep '^??')" ]; then \
 		echo "untracked files in internal/admin/ui/dist: run make ui and commit internal/admin/ui/dist"; exit 1; \
 	fi
+
+site-data: ## M16: generate the showcase page's data (site/public/data) from eval/results/
+	go run ./cmd/switchboard eval site-data
+
+site-assets: # the gateway as WebAssembly, npm packages, and the pinned embedding model (45 MB, cached)
+	GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o site/public/gateway.wasm ./site/wasm
+	install -m 644 "$$(go env GOROOT)/lib/wasm/wasm_exec.js" site/public/wasm_exec.js
+	node eval/cacheport/fetch.mjs eval/cacheport/models fp16
+	node site/scripts/assets.mjs
+	cd site && npm ci --ignore-scripts --no-audit --no-fund
+
+site: site-assets ## build the showcase page into site/dist (Go and Node 22+)
+	cd site && npm run build
+
+site-check: site ## typecheck, lint and Playwright (Chromium) against the built showcase page
+	cd site && npm run typecheck && npm run lint && npx playwright install chromium-headless-shell && npm test
+
+bench-site: site ## M16: the page's download sizes, and M14's 32 pairs embedded by the page in Chromium (about 15 seconds after the build)
+	cd site && npx playwright install chromium chromium-headless-shell && node scripts/measure.mjs
 
 # With SWITCHBOARD_TEST_REDIS_URL set, the LOADING tests (internal/redistest)
 # also need SWITCHBOARD_TEST_REDIS_LOADING_URL, a second Redis started with

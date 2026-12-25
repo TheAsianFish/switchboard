@@ -3,3 +3,6 @@ bin
 dist
 eval/results
 web/node_modules
+site
+eval/cacheport/models
+eval/cacheport/node_modules

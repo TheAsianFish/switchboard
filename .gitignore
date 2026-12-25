@@ -9,6 +9,13 @@ coverage.*
 node_modules/
 web/dist/
 
+# Showcase page (site/): built or copied by make site
+/site/dist/
+/site/test-results/
+/site/public/gateway.wasm
+/site/public/wasm_exec.js
+/site/public/model/
+
 # Local state
 .env
 .env.*
