@@ -11,10 +11,10 @@ paid and it needs no secret beyond the repository's own `GITHUB_TOKEN`.
 
 ## One-time setup (maintainer)
 
-1. **Make the repository public** (Settings → General → Danger Zone →
-   Change visibility). `go install …@latest` fetches from GitHub through
-   the public module proxy, which cannot read a private repository, and
-   the README quickstart starts with `git clone`.
+1. **Make the repository public.** Done (checked 2026-12-25). `go install
+   …@latest` fetches from GitHub through the public module proxy, which
+   cannot read a private repository, and the README quickstart starts
+   with `git clone`.
 2. **Check that Actions may write releases and packages.** The workflow
    asks for `contents: write` (the release) and `packages: write` (the
    image) per job, which a personal repository allows whatever the default
@@ -33,12 +33,12 @@ paid and it needs no secret beyond the repository's own `GITHUB_TOKEN`.
    repository secret (Settings → Secrets and variables → Actions). No
    workflow on push uses it; RESULTS.md "To measure" lists what it would
    run and the estimated cost.
-
-6. **Publish the showcase page.** Settings → Pages → Source: GitHub
-   Actions. `.github/workflows/pages.yml` then deploys
-   <https://theasianfish.github.io/switchboard/> on every push to `main`
-   that touches the page or its data; Actions → pages → "Run workflow"
-   deploys it by hand. It skips while the repository is private.
+6. **Publish the showcase page.** Done: Settings → Pages → Source is
+   GitHub Actions, and the `pages` run for `b62da4c` deployed
+   <https://theasianfish.github.io/switchboard/> on 2026-12-25.
+   `.github/workflows/pages.yml` redeploys on every push to `main` that
+   touches the page or its data; Actions → pages → "Run workflow" deploys
+   it by hand. It skips while the repository is private.
 
 ## Before tagging
 

@@ -558,6 +558,13 @@ correlated (a busy region, a long prompt, an overloaded model), and then a
 hedge waits as long as the request it races and only adds load. The live
 part of Q4 (below, under "To measure") is what tells the two apart.
 
+The result also depends on how rare the slow replies are. The delay is
+the p95 of recent first-token times and the slow share here is 5%, so
+the delay sits at the top of the fast replies. With a larger slow share
+the p95 itself is a slow reply, the hedge goes out late, and less of the
+tail is cut; with a smaller one, more. Only the 5% share is measured
+(the other shares are under "To measure").
+
 
 ### Q4 against a local model
 
@@ -2339,12 +2346,24 @@ PLAN.md set the bar at 0.0005 before the page was built.
 | Largest difference from M14's recorded similarity | 0.0000005 |
 | Within 0.0005 | yes |
 | Pairs that change side of 0.9989 | 0 of 32 |
-| Embedding one text, median (one thread) | 31.5 ms |
-| One lookup in the Go WebAssembly, median | 0.3 ms |
-| Page opened to first decision, median of 5, files served locally | 155 ms |
+| Embedding one text, median (one thread) | 35.5 ms |
+| One lookup in the Go WebAssembly, median | 0.5 ms |
+| Page opened to first decision, median of 5, files served locally | 217 ms |
 | Download before anything is clicked (gzipped) | 13.1 MB (3.5 MB) |
 | of which the gateway's Go code (gzipped) | 12.6 MB (3.2 MB) |
 | Further download when a prompt is typed (gzipped) | 60.8 MB (45.7 MB) |
+
+The third row could hardly have failed on those pairs, which were picked
+to read well: the one nearest the threshold (`paws-8`) sits 0.001029 from
+it, further than the bar. So the run also types the 20 pairs nearest
+0.9989 among the 8,815 that M14 embedded and the exact cache would not
+answer, half just under it and half at or just over:
+
+| The 20 pairs nearest the threshold | Value |
+|----------------------------------|------:|
+| Nearest one's distance from 0.9989 | 0.000004 |
+| Largest difference from M14's recorded similarity | 0.0000005 |
+| Pairs that change side of 0.9989 | 0 of 20 |
 
 M14's run was on another CPU model (AMD EPYC 9V45 96-Core Processor), so this
 compares a browser with Node and one processor with another. It says nothing about int8, whose
@@ -2352,8 +2371,8 @@ similarities M14 found to move with the runtime. `make site-check` repeats the c
 ten pairs, and the page offers it to the visitor, because a phone or an ARM
 laptop has not been measured.
 
-- Hardware: Intel(R) Xeon(R) 6973P-C, 4 logical CPUs, Chromium 161.0.8219.4.
-- Commit: `1f3cfc4`, run 2026-12-25. Cost: $0.
+- Hardware: AMD EPYC 7763 64-Core Processor, 4 logical CPUs, Chromium 161.0.8219.4.
+- Commit: `0a1e0d8`, run 2026-12-25. Cost: $0.
 
 ## Unmodified SDKs through the gateway
 
@@ -2543,6 +2562,10 @@ observed.
 - Q2 with GCRA: `ALGORITHMS=gcra make test-limits` once the GCRA limiter
   is implemented (`internal/ratelimit/gcra.go`; its contract tests skip
   until then).
+- Q4 with the slow share varied: `eval/hedge/run.sh` fixes it at 5% of
+  requests (`fake_slow_fraction`). Arms at 2% and 10% need it as a setting
+  and their rows in Q4's table; a cap on the learned delay is the change
+  they would test.
 - Q4 against Claude:
   `ANTHROPIC_API_KEY=... RATE=1 DURATION=180s WARMUP=30s MAX_TOKENS=16 eval/hedge/claude.sh`,
   then `make results`. Estimated $0.003706 at `claude-haiku-5-5` list prices:

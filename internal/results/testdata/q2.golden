@@ -362,6 +362,10 @@ observed.
 - Q4 hedging on the synthetic tail: `make bench-hedge`.
 - M10 stalled provider: `make bench-stall`, then `make results`.
 - M11 budget fault schedules: `make sim-budget SEEDS=100000`, then `make results`.
+- Q4 with the slow share varied: `eval/hedge/run.sh` fixes it at 5% of
+  requests (`fake_slow_fraction`). Arms at 2% and 10% need it as a setting
+  and their rows in Q4's table; a cap on the learned delay is the change
+  they would test.
 - Q4 against Claude:
   `ANTHROPIC_API_KEY=... eval/hedge/claude.sh`, then `make results` (no
   cost estimate yet: it is computed from the local run,

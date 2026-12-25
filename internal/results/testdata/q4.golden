@@ -83,6 +83,13 @@ correlated (a busy region, a long prompt, an overloaded model), and then a
 hedge waits as long as the request it races and only adds load. The live
 part of Q4 (below, under "To measure") is what tells the two apart.
 
+The result also depends on how rare the slow replies are. The delay is
+the p95 of recent first-token times and the slow share here is 5%, so
+the delay sits at the top of the fast replies. With a larger slow share
+the p95 itself is a slow reply, the hedge goes out late, and less of the
+tail is cut; with a smaller one, more. Only the 5% share is measured
+(the other shares are under "To measure").
+
 
 ### Q4 against a local model
 
@@ -328,6 +335,10 @@ observed.
 - Q3 semantic cache threshold sweep: `make eval-cache` (needs Ollama).
 - M10 stalled provider: `make bench-stall`, then `make results`.
 - M11 budget fault schedules: `make sim-budget SEEDS=100000`, then `make results`.
+- Q4 with the slow share varied: `eval/hedge/run.sh` fixes it at 5% of
+  requests (`fake_slow_fraction`). Arms at 2% and 10% need it as a setting
+  and their rows in Q4's table; a cap on the learned delay is the change
+  they would test.
 - Q4 against Claude:
   `ANTHROPIC_API_KEY=... eval/hedge/claude.sh`, then `make results` (no
   cost estimate yet: it is computed from the local run,
