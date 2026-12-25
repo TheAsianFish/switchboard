@@ -2314,10 +2314,46 @@ hits cost what a wrong answer costs.
 - Each build's own threshold is chosen and scored on the same pairs, as in
   Q3, so the rates there are optimistic for every arm alike.
 - The arms ran on one CPU. int8 kernels differ between instruction sets, so
-  another machine's int8 cosines may differ again; not measured.
+  another machine's int8 cosines may differ again; not measured. The fp16
+  export was tried in a browser on a second machine (M16).
 - The native and wasm packages are different ONNX Runtime versions (the
   ones transformers.js pins), so that comparison is between two shipped
   runtimes, not two compilations of one source.
+
+## M16: does the threshold hold in a visitor's browser?
+
+The [showcase page](https://theasianfish.github.io/switchboard/) runs the
+gateway's cache and router as WebAssembly, and embeds what a visitor types
+with the export M14 chose. M14 calibrated the threshold under Node on one
+machine. The page is only honest if a browser gives the same similarities.
+Command: `make bench-site`, raw file in `eval/results/m16-site/`.
+
+**Method.** Playwright opens the built page in headless Chromium, types
+M14's 32 preloaded pairs into it one after another with the number guard
+off, and reads the similarity and the decision the page shows. M14's figures
+are kept to six decimals, so a difference of up to 0.0000005 is their rounding.
+PLAN.md set the bar at 0.0005 before the page was built.
+
+| Measured in the page | Value |
+|----------------------|------:|
+| Largest difference from M14's recorded similarity | 0.0000005 |
+| Within 0.0005 | yes |
+| Pairs that change side of 0.9989 | 0 of 32 |
+| Embedding one text, median (one thread) | 31.5 ms |
+| One lookup in the Go WebAssembly, median | 0.4 ms |
+| Page opened to first decision, median of 5, files served locally | 169 ms |
+| Download before anything is clicked (gzipped) | 13.1 MB (3.5 MB) |
+| of which the gateway's Go code (gzipped) | 12.6 MB (3.2 MB) |
+| Further download when a prompt is typed (gzipped) | 60.8 MB (45.7 MB) |
+
+M14's run was on another CPU model (AMD EPYC 9V45 96-Core Processor), so this
+compares a browser with Node and one processor with another. It says nothing about int8, whose
+similarities M14 found to move with the runtime. `make site-check` repeats the check on
+ten pairs, and the page offers it to the visitor, because a phone or an ARM
+laptop has not been measured.
+
+- Hardware: Intel(R) Xeon(R) 6973P-C, 4 logical CPUs, Chromium 161.0.8219.4.
+- Commit: `4438ecd`, run 2026-12-25. Cost: $0.
 
 ## Unmodified SDKs through the gateway
 

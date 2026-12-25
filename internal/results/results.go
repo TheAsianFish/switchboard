@@ -86,6 +86,8 @@ type Data struct {
 	M14 *M14
 	// M15 is Q1's passthrough beside the LiteLLM proxy on one machine.
 	M15 *M15
+	// M16 is the showcase page: its size and its embedder's similarities.
+	M16 *M16
 	SDK *SDK
 }
 
@@ -223,6 +225,10 @@ func Load(resultsDir string) (Data, error) {
 	if err != nil {
 		return Data{}, err
 	}
+	m16, err := loadM16(filepath.Join(resultsDir, M16Dir))
+	if err != nil {
+		return Data{}, err
+	}
 	if q4 != nil {
 		for _, live := range []*Q4Live{q4o, q4c} {
 			if live != nil {
@@ -230,7 +236,7 @@ func Load(resultsDir string) (Data, error) {
 			}
 		}
 	}
-	return Data{Q1: q1, Q2: q2, Q3: q3, Q4: q4, Q4Ollama: q4o, Q4Claude: q4c, Q4ClaudeEstimate: q4cEst, Q5: q5, Q6: q6, M8: m8, M9: m9, M10: m10, M11: m11, M12: m12, M13: m13, M14: m14, M15: m15, SDK: sdk}, nil
+	return Data{Q1: q1, Q2: q2, Q3: q3, Q4: q4, Q4Ollama: q4o, Q4Claude: q4c, Q4ClaudeEstimate: q4cEst, Q5: q5, Q6: q6, M8: m8, M9: m9, M10: m10, M11: m11, M12: m12, M13: m13, M14: m14, M15: m15, M16: m16, SDK: sdk}, nil
 }
 
 // Execute runs the template at templatePath on d.

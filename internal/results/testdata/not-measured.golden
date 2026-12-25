@@ -174,6 +174,16 @@ recording at the end, in `eval/results/m14-cache-trace/`.
 Not measured yet. Run `make eval-cache-port` and `make bench-cache-trace`,
 then `make results`.
 
+## M16: does the threshold hold in a visitor's browser?
+
+The [showcase page](https://theasianfish.github.io/switchboard/) runs the
+gateway's cache and router as WebAssembly, and embeds what a visitor types
+with the export M14 chose. M14 calibrated the threshold under Node on one
+machine. The page is only honest if a browser gives the same similarities.
+Command: `make bench-site`, raw file in `eval/results/m16-site/`.
+
+Not measured yet. Run `make bench-site`, then `make results`.
+
 ## Unmodified SDKs through the gateway
 
 Does a stock client stream a reply through the gateway, whichever wire
