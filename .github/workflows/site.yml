@@ -1,0 +1,59 @@
+name: site
+
+# The showcase page's checks. They download a model and a browser, so they
+# run only when the page, its data or the Go code it compiles changes.
+on:
+  pull_request:
+    paths:
+      - site/**
+      - internal/cache/**
+      - internal/router/**
+      - internal/demo/**
+      - internal/sitedata/**
+      - internal/core/**
+      - internal/embed/**
+      - internal/telemetry/**
+      - eval/results/m14-cache-port/**
+      - eval/results/m14-cache-trace/**
+      - eval/results/m15-outside/**
+      - eval/results/q3-cache/**
+      - eval/results/q5-router/**
+      - eval/recordings/router/**
+      - eval/router/data/**
+      - eval/cacheport/fetch.mjs
+      - eval/cacheport/models.json
+      - go.mod
+      - go.sum
+      - .github/workflows/site.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      # The embedding model (45 MB) and Chromium change only with their pins.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            eval/cacheport/models
+            ~/.cache/ms-playwright
+          key: site-${{ runner.os }}-${{ hashFiles('eval/cacheport/models.json', 'site/package-lock.json') }}
+      - name: build, typecheck, lint, Playwright against the built page
+        run: make site-check

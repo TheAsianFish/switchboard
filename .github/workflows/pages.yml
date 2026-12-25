@@ -1,0 +1,87 @@
+name: pages
+
+# Checks the showcase page and publishes it to GitHub Pages
+# (https://theasianfish.github.io/switchboard/). Needs Settings -> Pages ->
+# Source: GitHub Actions, and a public repository.
+on:
+  push:
+    branches: [main]
+    paths:
+      - site/**
+      - internal/cache/**
+      - internal/router/**
+      - internal/demo/**
+      - internal/sitedata/**
+      - internal/core/**
+      - internal/embed/**
+      - internal/telemetry/**
+      - eval/results/m14-cache-port/**
+      - eval/results/m14-cache-trace/**
+      - eval/results/m15-outside/**
+      - eval/results/q3-cache/**
+      - eval/results/q5-router/**
+      - eval/recordings/router/**
+      - eval/router/data/**
+      - eval/cacheport/fetch.mjs
+      - eval/cacheport/models.json
+      - go.mod
+      - go.sum
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  private:
+    if: ${{ github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "::notice::The page is not published while the repository is private."
+
+  build:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      # The embedding model (45 MB) and Chromium change only with their pins.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            eval/cacheport/models
+            ~/.cache/ms-playwright
+          key: site-${{ runner.os }}-${{ hashFiles('eval/cacheport/models.json', 'site/package-lock.json') }}
+      - name: build, typecheck, lint, Playwright against the built page
+        run: make site-check
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
