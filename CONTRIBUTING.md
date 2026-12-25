@@ -10,7 +10,7 @@ RESULTS.md (from M1) records every measured number.
   an older install; if that download is blocked, lower the directive to the
   installed version, nothing in the code needs a newer language level).
 - Docker with Compose v2 (Redis 8, Ollama, Jaeger, Prometheus, the fleet).
-- Node 22 and npm for `web/` (from M6).
+- Node 22 and npm for `web/` (from M6) and `site/` (from M16).
 - `golangci-lint` v2 (`make tools` installs it into `./bin`).
 - Optional for the evals: a local Ollama with `all-minilm` and
   `nomic-embed-text` pulled; `ANTHROPIC_API_KEY` in the environment for live
@@ -41,6 +41,9 @@ make check
 | `make eval-cache-port` | M14: Q3's pairs embedded by the fp32, fp16 and int8 ONNX exports of all-MiniLM-L6-v2, in the wasm runtime under Node and natively, and by Ollama again (about 6 minutes; Node 22 and Docker, or `OLLAMA_URL`) | local, manual workflow |
 | `make bench-cache-trace` | M14: one seeded, repeat-heavy streaming load through one gateway with the exact cache off, on, and off again, recorded per request (about 4 minutes; Docker for Redis) | local, manual workflow |
 | `make bench-outside` | M15: Q1's passthrough load through Switchboard and the LiteLLM proxy (image pinned by digest) on the same two CPUs, with the generator and fake provider on the other two (about an hour on an otherwise idle machine; Docker, four CPUs, a 2.5 GB image) | local, manual workflow |
+| `make site-data` | M16: generate the showcase page's data (`site/public/data/`) and its tests' expected answers from `eval/results/`; a Go test fails when they are stale | after a result the page shows changes |
+| `make site` / `make site-check` | M16: build the showcase page into `site/dist` (Go to WebAssembly, Vite, the 45 MB embedding model) / the same, then typecheck, lint and Playwright in Chromium with the real model | PRs that touch the page, its data or the Go code it compiles (`site.yml`); `pages.yml` repeats it on `main` and deploys |
+| `make bench-site` | M16: the page's download sizes, and M14's 32 pairs embedded by the page in Chromium (about 15 s after the build) | local |
 | `make bench-hedge` | hedging benchmark (Q4); live part needs a key | local, manual workflow |
 | `make eval-router` | router frontier (Q5): 5-fold cross-validation from the committed recordings and embeddings, offline, $0; writes the shipped weights | local, manual workflow |
 | `make eval-router-label` | Q5 labels: every candidate answers the 600 questions through the gateway (local ladder on Ollama by default, about 3 h on a laptop CPU; `MODELS=claude-...` with a key); resumes | local |
@@ -65,7 +68,8 @@ nothing); RELEASE.md has the steps.
 
 ## Layout and conventions
 
-- `cmd/switchboard` is the only `main`. Everything else is under `internal/`
+- `cmd/switchboard` is the only `main` a user runs; `site/wasm` is the
+  showcase page's. Everything else is under `internal/`
   and reachable through the subcommands `serve`, `bench`, `fake-provider`,
   `eval` and `chaos`.
 - Canonical types live in `internal/core`; front ends and providers translate
@@ -86,6 +90,9 @@ nothing); RELEASE.md has the steps.
   `make results` renders RESULTS.md. No number is typed into RESULTS.md or the
   README by hand. Every live run records model, sample size, dollars and
   hardware.
+- Showcase page (`site/`): TypeScript `strict`, Vite, no framework, no
+  backend. It decides nothing itself: `internal/demo` calls the gateway's
+  cache and router, and every measured number comes from `make site-data`.
 - Frontend (`web/`): React 19, TypeScript `strict`, Vite, Vitest; data from
   the admin API only; no state library until it is needed.
 

@@ -1,4 +1,6 @@
-# Switchboard
+# Switchboard: [try its cache and router in your browser](https://theasianfish.github.io/switchboard/)
+
+[![The showcase page: two sentences that swap Missouri and America score 0.991882, so a cache that accepts 0.95 serves the wrong answer.](docs/site.png)](https://theasianfish.github.io/switchboard/)
 
 An LLM gateway in one Go binary. Every service that calls LLMs ends up
 re-implementing retries, provider quirks, per-team rate limits and budgets,
@@ -28,12 +30,20 @@ how many requests slip past a shared limit, the cache's false-hit rate,
 what hedging buys, whether the router beats a coin flip between models, and
 what a replica kill and a Redis kill cost under load.
 
-**Status:** fourteen of the sixteen milestones in [PLAN.md](PLAN.md) are
-done: seven to the first release, seven more answering questions the
-first runs raised. The first release (`v1.0.0`) is prepared but not tagged
+**Status:** all sixteen milestones in [PLAN.md](PLAN.md) are done: seven
+to the first release, eight more answering questions the first runs
+raised, and the page linked above. The first release (`v1.0.0`) is prepared but not tagged
 ([RELEASE.md](RELEASE.md)).
 
 ## Demo
+
+**[The page](https://theasianfish.github.io/switchboard/)** runs the
+gateway's own Go code, compiled to WebAssembly. Move the cache's similarity
+threshold and see which look-alike prompts it would answer wrongly, write
+your own pair (a local embedding model is downloaded for that), move the
+router's quality target, and replay a recorded load with the cache off and
+on. Its figures are generated from `eval/results/` by `make site-data` and
+marked as recorded; `make site-check` builds and tests it.
 
 ![The admin page during a chaos run: replica 2 was killed 21 s earlier and shows as down, the budgeted key has spent its budget, and recent requests stream in from the two live replicas.](docs/admin.png)
 
@@ -611,8 +621,8 @@ and build. Each measured number has its own target: `make bench` (Q1),
 (Q6), `make chaos-flap` (M8), `make chaos-persist` and `make bench-persist`
 (M9), `make bench-stall` (M10), `make sim-budget` (M11, M12),
 `make chaos-orphan` (M12), `make chaos-probe` and `make chaos-retry`
-(M13), `make eval-cache-port` and `make bench-cache-trace` (M14), and
-`make bench-outside` (M15);
+(M13), `make eval-cache-port` and `make bench-cache-trace` (M14),
+`make bench-outside` (M15), and `make bench-site` (M16);
 `make results` re-renders RESULTS.md and the table above. None of
 them runs on a push; `.github/workflows/measure.yml` runs some by hand.
 
@@ -624,9 +634,6 @@ Releases: `make dist` builds the archives, `make check-install` checks the
 
 - GCRA as the limiter algorithm, with its Q2 rows (the interface, contract
   tests and Lua slot are in; the implementation is not).
-- Next (PLAN.md, "Evolution round 3"):
-  - M16: a page on GitHub Pages where the cache and the router, compiled
-    to WebAssembly, run in the visitor's browser.
 - The shipped `nomic-embed-text` under other builds: M14 re-exported only
   MiniLM, and recalibrating int8 recovered about seven tenths of its hits.
 - A reranking stage for semantic hits: Q3 shows embeddings alone cannot
