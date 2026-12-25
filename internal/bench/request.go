@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net"
 	"net/http"
 	"strconv"
@@ -51,7 +52,10 @@ type sample struct {
 	// gateway's cache status header, "" if absent.
 	status     int
 	cache      string
-	retryAfter string    // the Retry-After header, "" if absent
+	retryAfter string // the Retry-After header, "" if absent
+	// reported is the overhead the target put in Config.OverheadHeader, nil
+	// if the option is off or the reply had no number there.
+	reported   *time.Duration
 	sent       time.Time // handed to the HTTP client
 	firstToken time.Time // first generated text; zero if none arrived
 	done       time.Time // reply complete (or failed)
@@ -163,6 +167,9 @@ func send(parent context.Context, client *http.Client, cfg *Config, i int) sampl
 	defer resp.Body.Close()
 	s.status, s.cache = resp.StatusCode, resp.Header.Get(CacheStatusHeader)
 	s.retryAfter = resp.Header.Get("Retry-After")
+	if cfg.OverheadHeader != "" {
+		s.reported = parseMillis(resp.Header.Get(cfg.OverheadHeader))
+	}
 
 	if resp.StatusCode != http.StatusOK {
 		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, maxBody))
@@ -203,6 +210,17 @@ func send(parent context.Context, client *http.Client, cfg *Config, i int) sampl
 		}
 	}
 	return finish(outcome)
+}
+
+// parseMillis reads a header holding a number of milliseconds; nil if it is
+// absent or not a finite number (a proxy may send "None").
+func parseMillis(v string) *time.Duration {
+	f, err := strconv.ParseFloat(v, 64)
+	if err != nil || math.IsNaN(f) || math.IsInf(f, 0) {
+		return nil
+	}
+	d := time.Duration(f * float64(time.Millisecond))
+	return &d
 }
 
 // readStream consumes an event stream up to its terminal event and calls

@@ -1,0 +1,19 @@
+# Switchboard config for `make bench-outside` (M15): Q1's passthrough
+# configuration ("none"), every feature off. The key is a throwaway on
+# loopback, the same as LiteLLM's master key in outside.sh.
+listen: 127.0.0.1:18080
+admin_listen: 127.0.0.1:19090
+log:
+  format: json
+  level: info
+providers:
+  - name: fake
+    type: openaicompat
+    base_url: http://127.0.0.1:19101/v1
+    timeout: 30s
+models:
+  - name: fake
+    provider: fake
+keys:
+  - name: bench
+    key: sk-bench

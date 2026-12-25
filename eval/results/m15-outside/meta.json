@@ -1,0 +1,20 @@
+{
+  "commit": "7fb6f37",
+  "date": "2026-12-24T21:54:17Z",
+  "command": "ARMS='direct switchboard litellm-1 litellm-2' RATES='10 50 200' MODES='nonstream stream' PASSES=3 DURATION=20s WARMUP=10s GATEWAY_CPUS=2,3 LOAD_CPUS=0,1 MEMORY=8g eval/bench/outside.sh",
+  "passes": 3,
+  "arms": ["direct", "switchboard", "litellm-1", "litellm-2"],
+  "gateway_cpus": "2,3",
+  "load_cpus": "0,1",
+  "memory_limit": "8g",
+  "topology": "CPU 0 on core 0, CPU 1 on core 0, CPU 2 on core 1, CPU 3 on core 1",
+  "litellm": {
+    "version": "v1.115.0",
+    "image": "ghcr.io/berriai/litellm@sha256:985c86adab944dc7d8dc88ff8a1b8d325c221b196c965ab1747f29eb5a33fc07"
+  },
+  "fake_provider": {
+    "latency": "20ms",
+    "tokens": 30,
+    "token_interval": "5ms"
+  }
+}

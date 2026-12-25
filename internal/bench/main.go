@@ -45,6 +45,7 @@ func Main(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	fs.IntVar(&cfg.RepeatPool, "repeat-pool", DefaultRepeatPool, "number of distinct prompts in the repeat pool")
 	fs.Uint64Var(&cfg.Seed, "seed", 1, "seed for which requests repeat and which pool prompt they use")
 	fs.StringVar(&cfg.CacheDirective, "cache", "", "send this "+CacheDirectiveHeader+" directive (off, exact or semantic) on every request")
+	fs.StringVar(&cfg.OverheadHeader, "overhead-header", "", "record this response header, the target's own overhead in milliseconds, for every request")
 	var logPath string
 	fs.StringVar(&logPath, "log", "", "write one JSON line per request to this file (gzipped if it ends in .gz)")
 	if err := fs.Parse(args); err != nil {

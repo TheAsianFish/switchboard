@@ -158,6 +158,93 @@ request sent before the load.
 - Command: `RATES='50 200 500' DURATION=60s WARMUP=5s FEATURES='none limits budget exact tracing semantic router' BREAKDOWN_RATE=200 EMBED_RATE=5 BREAKDOWN_DURATION=30s BREAKDOWN_WARMUP=2s eval/bench/q1.sh`.
 - Cost: $0 (no paid API; the fake provider and local Ollama only).
 
+**Beside the LiteLLM proxy.** The same question put to another gateway
+under the same protocol: `make bench-outside` (`eval/bench/outside.sh`),
+raw files in `eval/results/m15-outside/`. The arms are the generator
+straight to the fake provider, Switchboard with every feature off, and the
+[LiteLLM](https://github.com/BerriAI/litellm) proxy v1.115.0
+(image pinned by digest, config in `eval/bench/outside-litellm.yaml`: no
+database, no Redis, no response cache, no callbacks, the logging settings
+of its [production page](https://docs.litellm.ai/docs/proxy/prod)) with one
+worker and with two, one per CPU, which is that page's advice for a bare
+container. One gateway runs at a time, in a fresh container on CPUs
+2,3 with 8g of memory; the generator and the fake
+provider have CPUs 0,1 in every arm. On this machine each pair is the two
+threads of one core (CPU 0 on core 0, CPU 1 on core 0, CPU 2 on core 1, CPU 3 on core 1), so a gateway has
+one physical core. 3 passes, the arm order rotated, 20 s after 10 s warm-up per run; the
+worst p99 send delay was 1.34 ms.
+
+Added is the arm minus direct over the pooled passes, with Q1's bootstrap
+interval over requests; "per pass" is the range of the 3 passes' own
+differences, which shows the drift the interval does not. "Own header" is
+`x-litellm-overhead-duration-ms`, LiteLLM's time inside the proxy minus its
+provider call. CPU and peak memory are the container's cgroup's (peak
+memory includes page cache, so it is not the RSS of the tables above). A cell is saturated, and shows no overhead,
+if any pass completed under 99% of its schedule, returned an error, or
+ended with a queue still growing (last quarter's median over 1.5 times the
+first's).
+
+| Mode | Rate (req/s) | Arm | p50 (ms) | p99 (ms) | Added p50 (ms) | per pass | Added p99 (ms) | per pass | Own header p50 / p99 (ms) | CPU (cores) | CPU per request (ms) | Peak memory (MB) | Requests | Completed |
+|------|-------------:|-----|---------:|---------:|---------------:|----------|---------------:|----------|--------------------------:|------------:|---------------------:|-----------------:|---------:|----------:|
+| non-streaming (total) | 10 | direct | 21.29 | 21.88 | — | — | — | — | — / — | — | — | — | 600 | 100.0% |
+| non-streaming (total) | 10 | switchboard | 21.86 | 22.61 | +0.58 [+0.53, +0.63] | +0.52 to +0.68 | +0.73 [+0.64, +1.05] | +0.55 to +0.81 | — / — | 0.01 | 0.86 | 8 | 600 | 100.0% |
+| non-streaming (total) | 10 | litellm-1 | 38.09 | 42.63 | +16.80 [+16.67, +16.96] | +16.10 to +17.57 | +20.74 [+18.52, +21.21] | +17.93 to +21.18 | 9.62 / 12.07 | 0.19 | 18.69 | 795 | 600 | 100.0% |
+| non-streaming (total) | 10 | litellm-2 | 37.28 | 41.11 | +15.99 [+15.84, +16.14] | +15.63 to +16.53 | +19.22 [+18.44, +19.74] | +18.97 to +19.23 | 9.13 / 11.77 | 0.18 | 18.28 | 2340 | 600 | 100.0% |
+| non-streaming (total) | 50 | direct | 21.31 | 22.22 | — | — | — | — | — / — | — | — | — | 3,000 | 100.0% |
+| non-streaming (total) | 50 | switchboard | 21.85 | 22.59 | +0.54 [+0.50, +0.57] | +0.30 to +0.64 | +0.36 [+0.29, +0.43] | +0.29 to +0.62 | — / — | 0.03 | 0.59 | 9 | 3,000 | 100.0% |
+| non-streaming (total) | 50 | litellm-1 | 35.27 | 51.61 | +13.97 [+13.92, +14.01] | +13.50 to +14.29 | +29.39 [+27.37, +31.42] | +21.40 to +33.86 | 7.68 / 16.03 | 0.78 | 15.69 | 796 | 3,000 | 100.0% |
+| non-streaming (total) | 50 | litellm-2 | 37.63 | 59.79 | +16.32 [+16.18, +16.50] | +14.34 to +18.58 | +37.57 [+35.81, +39.07] | +37.23 to +38.76 | 9.14 / 21.96 | 0.88 | 17.55 | 2341 | 3,000 | 100.0% |
+| non-streaming (total) | 200 | direct | 21.32 | 22.27 | — | — | — | — | — / — | — | — | — | 12,000 | 100.0% |
+| non-streaming (total) | 200 | switchboard | 21.52 | 22.68 | +0.21 [+0.18, +0.23] | +0.05 to +0.42 | +0.41 [+0.37, +0.44] | +0.35 to +0.51 | — / — | 0.12 | 0.58 | 9 | 12,000 | 100.0% |
+| non-streaming (total) | 200 | litellm-1 | — | — | saturated: schedule not completed | — | — | — | — / — | 1.01 | — | 825 | 12,000 | 30.1% |
+| non-streaming (total) | 200 | litellm-2 | — | — | saturated: schedule not completed | — | — | — | — / — | 1.99 | — | 2392 | 12,000 | 40.0% |
+| streaming (TTFT) | 10 | direct | 21.67 | 22.34 | — | — | — | — | — / — | — | — | — | 600 | 100.0% |
+| streaming (TTFT) | 10 | switchboard | 21.87 | 22.70 | +0.20 [+0.13, +0.29] | +0.13 to +0.31 | +0.36 [+0.24, +0.61] | +0.32 to +0.37 | — / — | 0.04 | 3.78 | 9 | 600 | 100.0% |
+| streaming (TTFT) | 10 | litellm-1 | 36.38 | 49.58 | +14.71 [+14.61, +14.84] | +14.08 to +15.40 | +27.24 [+23.25, +31.28] | +16.62 to +31.24 | 9.49 / 20.59 | 0.39 | 39.25 | 834 | 600 | 100.0% |
+| streaming (TTFT) | 10 | litellm-2 | 36.35 | 40.27 | +14.68 [+14.59, +14.78] | +14.43 to +15.03 | +17.93 [+17.53, +19.10] | +17.33 to +18.61 | 9.47 / 12.09 | 0.41 | 41.35 | 2415 | 600 | 100.0% |
+| streaming (TTFT) | 50 | direct | 21.42 | 22.50 | — | — | — | — | — / — | — | — | — | 3,000 | 100.0% |
+| streaming (TTFT) | 50 | switchboard | 21.35 | 22.71 | -0.07 [-0.10, -0.03] | -0.24 to +0.22 | +0.21 [+0.07, +0.29] | +0.14 to +0.24 | — / — | 0.15 | 2.96 | 9 | 3,000 | 100.0% |
+| streaming (TTFT) | 50 | litellm-1 | — | — | saturated: schedule not completed | — | — | — | — / — | 1.01 | — | 950 | 3,000 | 81.6% |
+| streaming (TTFT) | 50 | litellm-2 | — | — | saturated: queue growing | — | — | — | — / — | 1.98 | — | 2570 | 3,000 | 100.0% |
+| streaming (TTFT) | 200 | direct | 21.38 | 22.70 | — | — | — | — | — / — | — | — | — | 12,000 | 100.0% |
+| streaming (TTFT) | 200 | switchboard | 21.66 | 23.18 | +0.29 [+0.27, +0.31] | +0.25 to +0.37 | +0.48 [+0.34, +0.58] | +0.02 to +0.66 | — / — | 0.41 | 2.04 | 16 | 12,000 | 100.0% |
+| streaming (TTFT) | 200 | litellm-1 | — | — | saturated: schedule not completed | — | — | — | — / — | 1.01 | — | 953 | 12,000 | 8.0% |
+| streaming (TTFT) | 200 | litellm-2 | — | — | saturated: schedule not completed | — | — | — | — / — | 1.98 | — | 2578 | 12,000 | 10.0% |
+
+| Hypothesis (PLAN.md, M15) | Measured | Held |
+|---------------------------|----------|------|
+| One LiteLLM worker adds 3 to 12 ms at p50 and over 20 ms at p99 at 200 req/s, non-streaming | saturated: 30.1% of the schedule completed, on 1.01 cores | no |
+| Switchboard in the same limits stays within 0.2 ms of Q1's passthrough at p50 (200 req/s, non-streaming) | +0.21 [+0.18, +0.23] ms pooled (passes +0.05 to +0.42) against Q1's +0.37 | yes |
+| LiteLLM's own overhead header reports less than the client-side difference at every rate (p50) | less in 6 of 6 unsaturated cells; it reports 55% to 65% of the difference | yes |
+
+What it says:
+
+- **The gap is CPU per request, not queueing.** At 10 requests per second,
+  where a request rarely meets another, LiteLLM adds +16.80 ms at p50 and
+  spends 18.69 ms of CPU on each; Switchboard adds +0.58 ms and spends
+  0.86. The added wait is about the size of the CPU cost.
+- **That cost sets the capacity.** One LiteLLM worker is one Python process
+  and used 1.01 cores at 200 requests per second while completing 30.1% of
+  them; two workers used 1.99 and completed 40.0%, less than twice as many,
+  as expected when the two CPUs are threads of one core. Switchboard held the rate on
+  0.12 cores.
+- **A second worker buys capacity, not latency.** At 50 requests per second
+  two workers add +16.32 ms at p50 against one worker's +13.97, and
+  +37.57 against +29.39 at p99.
+- **LiteLLM's own header sees just over half of it.** It reports 9.62 ms at p50
+  where the client waits +16.80. By its source it is the time from the
+  proxy receiving the request to its response object, minus the recorded
+  provider call, so work after that object exists, and the proxy's own HTTP
+  client inside that call, are not in it. The remainder was not split
+  further.
+- **The queue rule mattered.** Two workers streaming at 50 requests per second
+  completed 100.0% of the schedule without an error, seconds late: the 99%
+  rule alone would have printed that as an overhead.
+
+Measured on 2026-12-24 at commit `7fb6f37`, on AMD EPYC 7763 64-Core Processor, 2 logical CPUs (GOMAXPROCS 2), linux/amd64, kernel 7.0.0-1024-azure, go1.27.0
+(as the generator, pinned to its half of the machine, sees it). Cost: $0.
+Command: `ARMS='direct switchboard litellm-1 litellm-2' RATES='10 50 200' MODES='nonstream stream' PASSES=3 DURATION=20s WARMUP=10s GATEWAY_CPUS=2,3 LOAD_CPUS=0,1 MEMORY=8g eval/bench/outside.sh`. LiteLLM image: `ghcr.io/berriai/litellm@sha256:985c86adab944dc7d8dc88ff8a1b8d325c221b196c965ab1747f29eb5a33fc07`.
+
 ## Q2: shared limits and budgets across three replicas
 
 When three replicas share one rate limit through Redis, how many requests
@@ -2259,28 +2346,34 @@ and each TTFT is one sample, not a performance claim. Cost: $0 (local Ollama onl
 
 Everything above compares Switchboard with itself: a direct call, an
 earlier commit, a baseline built here. This section sets three of the
-headline results beside the nearest published figure for the same question.
-None of the outside figures was re-run here, and none shares a protocol
-with the run it sits beside, so each is a reference point and not a
-comparison: nothing in this file supports "faster than" or "better than"
-another project. Sources were read on 2026-11-24.
+headline results beside the nearest outside figure for the same question.
+Q1's was measured here, under the same protocol; the other two are quoted
+from papers whose protocols differ, so they are reference points and not
+comparisons. Sources were read on 2026-11-24 (Q3, Q5) and 2026-12-24 (Q1).
 
-- **Q1, gateway overhead, beside LiteLLM's published benchmark.** LiteLLM's
-  documentation ([Benchmarks](https://docs.litellm.ai/docs/benchmarks))
-  reports the proxy's own overhead against a mock OpenAI endpoint under
-  Locust (1,000 users), read from its `x-litellm-overhead-duration-ms`
-  response header: 2 ms median, 8 ms p95 and 13 ms p99 on four instances
-  (4 vCPUs and 8 GB each) at 1,170 requests per second, and 12 ms median
-  and 43 ms p99 on two instances at 1,036. Passthrough here adds +0.37 ms
-  at p50 and +0.41 ms at p99 at 200 requests per second, and
-  +1.34 and +1.50 ms with limits, budget, exact, tracing on.
-  Where this is unfair: the load here is about a sixth of theirs and never
-  near one process's capacity, on one gateway process on a shared 4-CPU
-  machine; LiteLLM's figure is time measured inside the proxy and this
-  one is a difference of two client-side runs; and their proxy ran with
-  PostgreSQL attached, where the passthrough row has every feature off.
-  A LiteLLM arm of `make bench` against the same fake provider on the
-  same machine would make it a comparison; it is under To measure.
+- **Q1, gateway overhead, beside the LiteLLM proxy.** Measured here
+  by `make bench-outside` ("Beside the LiteLLM proxy" under Q1): with the
+  same generator, fake provider and two CPUs, and every feature off,
+  LiteLLM v1.115.0 with one worker adds +13.97 [+13.92, +14.01] ms at p50 at 50
+  non-streaming requests per second and Switchboard +0.54 [+0.50, +0.57]; at 200
+  requests per second LiteLLM is saturated with one worker and with two.
+  What is still unfair or unknown: one LiteLLM version, on one machine with
+  one physical core per gateway, not tuned by its maintainers;
+  passthrough only, so the features people choose LiteLLM for (over a
+  hundred providers, spend tracking, a UI) count for nothing here, and
+  neither gateway's features are priced; a 20 ms provider with
+  30-token replies, where a real model's seconds would hide either overhead
+  below capacity; and two languages, so this compares
+  implementations and not designs. LiteLLM scales by adding workers and pods:
+  its own page ([Benchmarks](https://docs.litellm.ai/docs/benchmarks))
+  reports 1,170 requests per second with a 2 ms median and 8 ms p95 of
+  overhead over four instances of four workers, read from its header with
+  PostgreSQL attached. The same header reads 9.62 ms at p50 here at 10
+  requests per second; that gap is not explained, and their run was not
+  reproduced. Their newer per-pod test (v1.110.0, four workers, spend
+  tracking on, header again) is closer to this one: p99 overhead of 47 ms
+  at 100 requests per second and 651 ms at 200, about 50 per worker, and
+  advice to plan for about 100 per pod.
 - **Q3, false hits at a default threshold, beside MeanCache's measurement
   of GPTCache.** Gill et al., "MeanCache: User-Centric Semantic Caching
   for LLM Web Services" ([arXiv:2403.02694](https://arxiv.org/abs/2403.02694),
@@ -2411,11 +2504,6 @@ observed.
 
 ## To measure
 
-- Q1 beside LiteLLM on the same machine: not built. It needs an arm in
-  `eval/bench/q1.sh` that starts the LiteLLM proxy image
-  (`ghcr.io/berriai/litellm`, free) with one model pointed at the same
-  `switchboard fake-provider`, and `switchboard bench` run against
-  direct, Switchboard and LiteLLM back to back at the same rates; $0.
 - Q2 with GCRA: `ALGORITHMS=gcra make test-limits` once the GCRA limiter
   is implemented (`internal/ratelimit/gcra.go`; its contract tests skip
   until then).
