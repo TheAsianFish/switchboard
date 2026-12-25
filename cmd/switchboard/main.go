@@ -13,6 +13,7 @@
 //	switchboard eval hedge-ledger Q4: summarise the fake provider's ledger (stdin)
 //	switchboard eval stall        M10: summarise a `make bench-stall` run
 //	switchboard eval budget-sim   M11: seeded fault schedules against the budget ledger
+//	switchboard eval site-data    M16: generate the showcase page's data
 //	switchboard chaos report      Q6: per-phase report of a chaos run
 //	switchboard chaos orphan      M12: a killed replica's holds against the provider's ledger
 //	switchboard version           print the build version
@@ -50,6 +51,7 @@ import (
 	"github.com/TheAsianFish/switchboard/internal/results"
 	"github.com/TheAsianFish/switchboard/internal/routereval"
 	"github.com/TheAsianFish/switchboard/internal/server"
+	"github.com/TheAsianFish/switchboard/internal/sitedata"
 	"github.com/TheAsianFish/switchboard/internal/stalleval"
 	"github.com/TheAsianFish/switchboard/internal/telemetry"
 )
@@ -70,6 +72,7 @@ commands:
   eval hedge-ledger Q4: summarise the fake provider's ledger read on stdin
   eval stall        M10: summarise a make bench-stall run as JSON
   eval budget-sim   M11: seeded fault schedules against the budget ledger
+  eval site-data    M16: generate the showcase page's data from eval/results/
   chaos report      Q6: per-phase report of a chaos run (chaos/run.sh)
   chaos orphan      M12: a killed replica's holds against the provider's ledger
   version           print the build version
@@ -106,6 +109,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		if len(args) > 1 && args[1] == "stall" {
 			return stalleval.Main(args[2:], stdout, stderr)
 		}
+		if len(args) > 1 && args[1] == "site-data" {
+			return sitedata.Main(ctx, args[2:], stdout, stderr)
+		}
 		if len(args) > 1 && args[1] == "budget-sim" {
 			return budgetsim.Main(ctx, args[2:], stdout, stderr)
 		}
@@ -118,7 +124,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		if len(args) > 1 && (args[1] == "cache-data" || args[1] == "cache" || args[1] == "cache-index" || args[1] == "cache-port") {
 			return cacheeval.Main(ctx, args[1:], stdout, stderr)
 		}
-		_, _ = fmt.Fprintln(stderr, "usage: switchboard eval results|limits|budget|cache-data|cache|cache-index|router|hedge-ledger|stall|budget-sim [flags]")
+		_, _ = fmt.Fprintln(stderr, "usage: switchboard eval results|limits|budget|cache-data|cache|cache-index|router|hedge-ledger|stall|budget-sim|site-data [flags]")
 		return 2
 	case "version":
 		_, _ = fmt.Fprintln(stdout, version())

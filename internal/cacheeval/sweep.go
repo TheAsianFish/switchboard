@@ -61,6 +61,12 @@ func wilson(k, n int) (p, low, high float64) {
 // accumulated floating-point drift.
 func Thresholds() []float64 { return thresholdsFrom(fineFrom) }
 
+// PortThresholds is the fine part of the grid `eval cache-port` sweeps.
+func PortThresholds() []float64 {
+	grid := thresholdsFrom(portFineFrom)
+	return grid[slices.Index(grid, portFineFrom):]
+}
+
 // thresholdsFrom is the grid with its fine steps starting at from, which
 // must lie on the coarse grid.
 func thresholdsFrom(from float64) []float64 {
@@ -99,7 +105,7 @@ func sweepOver(grid []float64, model, set string, pairs []SimPair, guard bool, t
 		}
 	}
 	for _, t := range grid {
-		pt := pointAt(pairs, t, guard)
+		pt := PointAt(pairs, t, guard)
 		c.Points = append(c.Points, pt)
 		fhr, _, upper := wilson(pt.FalseHitRate.K, c.Negatives)
 		if !c.AtPoint.Found && fhr <= target {
@@ -112,8 +118,8 @@ func sweepOver(grid []float64, model, set string, pairs []SimPair, guard bool, t
 	return c
 }
 
-// pointAt is the hit and false-hit rate of pairs at one threshold.
-func pointAt(pairs []SimPair, t float64, guard bool) SweepPoint {
+// PointAt is the hit and false-hit rate of pairs at one threshold.
+func PointAt(pairs []SimPair, t float64, guard bool) SweepPoint {
 	var pos, neg, hits, falseHits int
 	for _, p := range pairs {
 		if p.Same {

@@ -383,7 +383,7 @@ func PortSummarise(sims, ref []Sims, sets []string, threshold, target float64) (
 				return a, err
 			}
 			a.Build = sm.Build
-			a.AtReference = append(a.AtReference, pointAt(sm.Pairs, threshold, true))
+			a.AtReference = append(a.AtReference, PointAt(sm.Pairs, threshold, true))
 			curves = append(curves, sweepOver(grid, name, set, sm.Pairs, true, target))
 		}
 		a.Own = JointOf(name, true, curves)
@@ -451,10 +451,10 @@ func (s *PortSummary) cross(sims []Sims, a, b string) (PortCross, error) {
 			}
 		}
 		if ownB.Found {
-			x.AAtB = append(x.AAtB, pointAt(sa.Pairs, ownB.Threshold, true))
+			x.AAtB = append(x.AAtB, PointAt(sa.Pairs, ownB.Threshold, true))
 		}
 		if ownA.Found {
-			x.BAtA = append(x.BAtA, pointAt(sb.Pairs, ownA.Threshold, true))
+			x.BAtA = append(x.BAtA, PointAt(sb.Pairs, ownA.Threshold, true))
 		}
 		if i > 0 || !ownA.Found || !ownB.Found {
 			continue
