@@ -34,6 +34,12 @@ paid and it needs no secret beyond the repository's own `GITHUB_TOKEN`.
    workflow on push uses it; RESULTS.md "To measure" lists what it would
    run and the estimated cost.
 
+6. **Publish the showcase page.** Settings → Pages → Source: GitHub
+   Actions. `.github/workflows/pages.yml` then deploys
+   <https://theasianfish.github.io/switchboard/> on every push to `main`
+   that touches the page or its data; Actions → pages → "Run workflow"
+   deploys it by hand. It skips while the repository is private.
+
 ## Before tagging
 
 From a clean checkout of `main` at the commit to release:
@@ -41,6 +47,7 @@ From a clean checkout of `main` at the commit to release:
 ```sh
 make check                 # gofmt, vet, golangci-lint, go test -race
 make test-integration      # Lua and vector index against redis:8
+make site-check            # the showcase page, in Chromium with the real embedding model
 make ui-check              # the admin page and its committed build
 make results && git diff --exit-code RESULTS.md README.md   # rendered docs are current
 make check-install         # go install in a clean golang container serves a request

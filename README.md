@@ -1,4 +1,6 @@
-# Switchboard
+# Switchboard: [try its cache and router in your browser](https://theasianfish.github.io/switchboard/)
+
+[![The showcase page: two sentences that swap Missouri and America score 0.991882, so a cache that accepts 0.95 serves the wrong answer.](docs/site.png)](https://theasianfish.github.io/switchboard/)
 
 An LLM gateway in one Go binary. Every service that calls LLMs ends up
 re-implementing retries, provider quirks, per-team rate limits and budgets,
@@ -28,12 +30,20 @@ how many requests slip past a shared limit, the cache's false-hit rate,
 what hedging buys, whether the router beats a coin flip between models, and
 what a replica kill and a Redis kill cost under load.
 
-**Status:** fourteen of the sixteen milestones in [PLAN.md](PLAN.md) are
-done: seven to the first release, seven more answering questions the
-first runs raised. The first release (`v1.0.0`) is prepared but not tagged
+**Status:** all sixteen milestones in [PLAN.md](PLAN.md) are done: seven
+to the first release, eight more answering questions the first runs
+raised, and the page linked above. The first release (`v1.0.0`) is prepared but not tagged
 ([RELEASE.md](RELEASE.md)).
 
 ## Demo
+
+**[The page](https://theasianfish.github.io/switchboard/)** runs the
+gateway's own Go code, compiled to WebAssembly. Move the cache's similarity
+threshold and see which look-alike prompts it would answer wrongly, write
+your own pair (a local embedding model is downloaded for that), move the
+router's quality target, and replay a recorded load with the cache off and
+on. Its figures are generated from `eval/results/` by `make site-data` and
+marked as recorded; `make site-check` builds and tests it.
 
 ![The admin page during a chaos run: replica 2 was killed 21 s earlier and shows as down, the budgeted key has spent its budget, and recent requests stream in from the two live replicas.](docs/admin.png)
 
@@ -67,6 +77,7 @@ the method, the intervals, the hardware and the cost of every row.
 | [M12: an unsettled hold becomes spend, without charging anything twice](RESULTS.md#m12-an-unsettled-hold-becomes-spend-without-charging-anything-twice) | Streams cut off by a replica kill with Redis up: before the fix, 5 of them left $0.001095 out of spent after the hold TTL (their bill: $0.001095); after it, 6 of them left spent $0.004890 above the bill, their holds' margin (4.29× what they were billed). Simulator re-run: seeds losing spend to an expired hold 20,581 → 2,065, the remaining loss what a dead request cost above its hold; I4 and the exact balance held on every seed | `make chaos-orphan`, `make sim-budget` |
 | [M13: what makes an outage slow, and what keeps the fleet degraded after it](RESULTS.md#m13-what-makes-an-outage-slow-and-what-keeps-the-fleet-degraded-after-it) | Slow requests in M8's flap schedule (eight 8 s Redis outages): 878 before, 876 of them cache lookups waiting out their 250 ms timeout; 211 after one cache lookup per retry interval probes the store (109.8 → 26.4 per outage); outage p99 435.73 → 431.53 ms, which a slow 1% still sets; degraded after Redis is ready 1.20–1.47 s at a 1 s retry interval, 0.39–1.38 s at 250 ms | `make chaos-probe`, `make chaos-retry` |
 | [M14: is the cache's threshold a property of the model, or of the build?](RESULTS.md#m14-is-the-caches-threshold-a-property-of-the-model-or-of-the-build) | Q3's threshold for MiniLM (0.9989) on other builds, PAWS hits: 3.6% with fp32, 0.4% with int8; each at its own threshold: 3.6% at 0.9989 and 2.6% at 0.9936; exact cache off → on at 30% repeats: TTFT mean 21.42 → 15.40 ms, p99 22.79 → 22.88 ms | `make eval-cache-port`, `make bench-cache-trace` |
+| [M16: does the threshold hold in a visitor's browser?](RESULTS.md#m16-does-the-threshold-hold-in-a-visitors-browser) | The cache and router run in a browser tab from a 3.5 MB download; MiniLM embedded there gives M14's similarities on 32 pairs to within 0.0000005 (bar 0.0005), 0 of 32 changing side of 0.9989 | `make bench-site` |
 
 Still to measure, with the commands to run: [To measure](RESULTS.md#to-measure)
 in RESULTS.md (among them the Claude rows, which need an API key, and Q2
@@ -610,8 +621,8 @@ and build. Each measured number has its own target: `make bench` (Q1),
 (Q6), `make chaos-flap` (M8), `make chaos-persist` and `make bench-persist`
 (M9), `make bench-stall` (M10), `make sim-budget` (M11, M12),
 `make chaos-orphan` (M12), `make chaos-probe` and `make chaos-retry`
-(M13), `make eval-cache-port` and `make bench-cache-trace` (M14), and
-`make bench-outside` (M15);
+(M13), `make eval-cache-port` and `make bench-cache-trace` (M14),
+`make bench-outside` (M15), and `make bench-site` (M16);
 `make results` re-renders RESULTS.md and the table above. None of
 them runs on a push; `.github/workflows/measure.yml` runs some by hand.
 
@@ -623,9 +634,6 @@ Releases: `make dist` builds the archives, `make check-install` checks the
 
 - GCRA as the limiter algorithm, with its Q2 rows (the interface, contract
   tests and Lua slot are in; the implementation is not).
-- Next (PLAN.md, "Evolution round 3"):
-  - M16: a page on GitHub Pages where the cache and the router, compiled
-    to WebAssembly, run in the visitor's browser.
 - The shipped `nomic-embed-text` under other builds: M14 re-exported only
   MiniLM, and recalibrating int8 recovered about seven tenths of its hits.
 - A reranking stage for semantic hits: Q3 shows embeddings alone cannot

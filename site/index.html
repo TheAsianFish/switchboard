@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Switchboard: when may a cache answer for a model?</title>
+    <meta name="description" content="An LLM gateway's semantic cache and model router, running in your browser, beside what they measured." />
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="brand"><strong>Switchboard</strong> <a href="https://github.com/TheAsianFish/switchboard">Source on GitHub</a></p>
+        <h1>When may a cache answer for a model?</h1>
+        <p class="lede">
+          Switchboard is an LLM gateway written in Go. Its semantic cache answers a question from the stored reply to a
+          similar one, which is only safe if similar means the same. Below, the gateway's own cache and router run in
+          your browser, compiled to WebAssembly.
+        </p>
+        <p id="gateway-status" class="status" role="status"></p>
+      </header>
+
+      <section aria-labelledby="cache-title">
+        <h2 id="cache-title">The cache: same question, or a different one?</h2>
+        <div class="row">
+          <label for="pair">Example</label>
+          <select id="pair"></select>
+          <button id="own" type="button" aria-expanded="false">Write your own</button>
+        </div>
+        <div class="prompts" id="shown">
+          <div><h3>Already answered, in the cache</h3><p id="stored-text" class="prompt"></p></div>
+          <div><h3>Arrives next</h3><p id="sent-text" class="prompt"></p></div>
+        </div>
+        <form class="prompts" id="own-form" hidden>
+          <div><label for="stored-own">Already answered, in the cache</label><textarea id="stored-own" rows="4" required></textarea></div>
+          <div><label for="sent-own">Arrives next</label><textarea id="sent-own" rows="4" required></textarea></div>
+          <div class="row wide">
+            <button id="embed" type="submit" class="primary">Look it up</button>
+            <span id="embed-status" class="status" role="status"></span>
+          </div>
+        </form>
+
+        <div class="controls">
+          <div class="slider">
+            <label for="threshold">Similarity needed for a hit: <output id="threshold-value" for="threshold"></output></label>
+            <input id="threshold" type="range" step="1" min="0" />
+            <div class="row" id="threshold-presets"></div>
+          </div>
+          <label class="check"><input id="guard" type="checkbox" checked /> The two prompts must contain the same numbers</label>
+        </div>
+
+        <div id="verdict" class="verdict" aria-live="polite"></div>
+
+        <h3>What that threshold does over thousands of pairs</h3>
+        <div class="split">
+          <figure>
+            <div id="curve" class="chart"></div>
+            <figcaption id="curve-caption"></figcaption>
+          </figure>
+          <div class="scroll"><table id="rates"></table></div>
+        </div>
+        <p id="cache-note" class="note"></p>
+
+        <h3>Does your machine agree with the recording?</h3>
+        <p>
+          The threshold was calibrated on one machine, and it sits so close to 1 that a small numerical difference could
+          move a pair across it. This embeds ten of the example pairs here and compares the similarities.
+          <span id="check-size"></span>
+        </p>
+        <div class="row">
+          <button id="check" type="button">Embed ten pairs</button>
+          <span id="check-status" class="status" role="status"></span>
+        </div>
+        <div class="scroll"><table id="check-table" hidden></table></div>
+      </section>
+
+      <section aria-labelledby="router-title">
+        <h2 id="router-title">The router: which model is good enough?</h2>
+        <p>
+          A request for model <code>auto</code> goes to the cheapest model whose predicted chance of answering correctly
+          reaches the target, and to the best one if none does.
+        </p>
+        <div class="row">
+          <label for="question">Question</label>
+          <select id="question"></select>
+        </div>
+        <p id="question-text" class="prompt"></p>
+        <div class="slider">
+          <label for="target">Chance of a correct answer needed: <output id="target-value" for="target"></output></label>
+          <input id="target" type="range" step="1" min="0" />
+        </div>
+        <div class="scroll"><table id="route"></table></div>
+        <p id="route-verdict" class="verdict" aria-live="polite"></p>
+        <p id="held-out"></p>
+        <p id="router-note" class="note"></p>
+      </section>
+
+      <section aria-labelledby="trace-title">
+        <h2 id="trace-title">Recording: the same load with the cache off and on</h2>
+        <p id="trace-intro"></p>
+        <div class="row">
+          <button id="play" type="button">Replay</button>
+          <label for="time">Time</label>
+          <input id="time" type="range" step="0.1" min="0" />
+          <output id="time-value" for="time"></output>
+        </div>
+        <p class="legend"><span class="key miss"></span> answered by the provider <span class="key hit"></span> answered from the cache</p>
+        <div class="split even">
+          <figure><figcaption>Cache off</figcaption><div id="trace-off" class="chart"></div></figure>
+          <figure><figcaption>Cache on</figcaption><div id="trace-on" class="chart"></div></figure>
+        </div>
+        <div class="scroll"><table id="trace-table"></table></div>
+        <p id="trace-reading"></p>
+        <p id="trace-note" class="note"></p>
+      </section>
+
+      <section aria-labelledby="overhead-title">
+        <h2 id="overhead-title">Recording: what the gateway itself costs</h2>
+        <div id="tiles" class="tiles"></div>
+        <div class="scroll"><table id="overhead"></table></div>
+        <p id="overhead-note" class="note"></p>
+      </section>
+
+      <footer>
+        <p>
+          Live on this page: the cache lookup, the router's choice and the embedding of anything you type. They run on
+          your machine and nothing you type leaves it. Everything marked as recorded comes from result files committed in
+          the repository, and <a href="https://github.com/TheAsianFish/switchboard/blob/main/RESULTS.md">RESULTS.md</a>
+          has the method behind each number.
+        </p>
+      </footer>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

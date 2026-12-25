@@ -1,0 +1,321 @@
+{
+  "commit": "1f3cfc4",
+  "date": "2026-12-25T12:19:00Z",
+  "command": "make bench-site",
+  "cpu_model": "Intel(R) Xeon(R) 6973P-C",
+  "num_cpu": 4,
+  "browser": "Chromium 161.0.8219.4",
+  "recorded_on": "AMD EPYC 9V45 96-Core Processor",
+  "threshold": 0.9989,
+  "bar": 0.0005,
+  "max_difference": 4.89e-7,
+  "changed_side": 0,
+  "start_ms_median": 155,
+  "lookup_ms_median": 0.3,
+  "embed_ms_median": 31.5,
+  "first_view": [
+    {
+      "file": "gateway.wasm",
+      "bytes": 12632043,
+      "gzip_bytes": 3176501
+    },
+    {
+      "file": "data/cache.json",
+      "bytes": 273266,
+      "gzip_bytes": 130146
+    },
+    {
+      "file": "data/router.json",
+      "bytes": 123219,
+      "gzip_bytes": 81750
+    },
+    {
+      "file": "data/trace.json",
+      "bytes": 64722,
+      "gzip_bytes": 44735
+    },
+    {
+      "file": "assets/index-BCveGo5A.js",
+      "bytes": 23798,
+      "gzip_bytes": 9587
+    },
+    {
+      "file": "wasm_exec.js",
+      "bytes": 16992,
+      "gzip_bytes": 4352
+    },
+    {
+      "file": "index.html",
+      "bytes": 6565,
+      "gzip_bytes": 2088
+    },
+    {
+      "file": "assets/index-BMbDnDQC.css",
+      "bytes": 4896,
+      "gzip_bytes": 1811
+    },
+    {
+      "file": "data/overhead.json",
+      "bytes": 657,
+      "gzip_bytes": 439
+    }
+  ],
+  "on_typing": [
+    {
+      "file": "model/Xenova/all-MiniLM-L6-v2/onnx/model_fp16.onnx",
+      "bytes": 45297825,
+      "gzip_bytes": 41682505
+    },
+    {
+      "file": "assets/ort-wasm-simd-threaded-4byDm7i3.wasm",
+      "bytes": 14264838,
+      "gzip_bytes": 3704583
+    },
+    {
+      "file": "model/Xenova/all-MiniLM-L6-v2/tokenizer.json",
+      "bytes": 711661,
+      "gzip_bytes": 207149
+    },
+    {
+      "file": "assets/embedder-DvDhvup2.js",
+      "bytes": 501427,
+      "gzip_bytes": 142245
+    },
+    {
+      "file": "model/Xenova/all-MiniLM-L6-v2/config.json",
+      "bytes": 650,
+      "gzip_bytes": 370
+    },
+    {
+      "file": "model/Xenova/all-MiniLM-L6-v2/tokenizer_config.json",
+      "bytes": 366,
+      "gzip_bytes": 221
+    }
+  ],
+  "pairs": [
+    {
+      "id": "paws-2",
+      "recorded": 0.991882,
+      "cos": 0.9918819639112378,
+      "hit": false,
+      "recorded_hit": false
+    },
+    {
+      "id": "paws-3",
+      "recorded": 0.983342,
+      "cos": 0.9833415838085133,
+      "hit": false,
+      "recorded_hit": false
+    },
+    {
+      "id": "paws-5",
+      "recorded": 0.997709,
+      "cos": 0.9977092646512105,
+      "hit": false,
+      "recorded_hit": false
+    },
+    {
+      "id": "paws-6",
+      "recorded": 0.982056,
+      "cos": 0.9820562654160424,
+      "hit": false,
+      "recorded_hit": false
+    },
+    {
+      "id": "paws-8",
+      "recorded": 0.997871,
+      "cos": 0.9978707654871077,
+      "hit": false,
+      "recorded_hit": false
+    },
+    {
+      "id": "paws-9",
+      "recorded": 0.994278,
+      "cos": 0.9942784763874924,
+      "hit": false,
+      "recorded_hit": false
+    },
+    {
+      "id": "paws-10",
+      "recorded": 0.995937,
+      "cos": 0.9959365444437128,
+      "hit": false,
+      "recorded_hit": false
+    },
+    {
+      "id": "paws-11",
+      "recorded": 0.984462,
+      "cos": 0.984461578828207,
+      "hit": false,
+      "recorded_hit": false
+    },
+    {
+      "id": "paws-12",
+      "recorded": 0.976043,
+      "cos": 0.9760433934072738,
+      "hit": false,
+      "recorded_hit": false
+    },
+    {
+      "id": "paws-13",
+      "recorded": 0.9899,
+      "cos": 0.9899004093980295,
+      "hit": false,
+      "recorded_hit": false
+    },
+    {
+      "id": "paws-14",
+      "recorded": 0.972941,
+      "cos": 0.972941162977767,
+      "hit": false,
+      "recorded_hit": false
+    },
+    {
+      "id": "paws-16",
+      "recorded": 0.992883,
+      "cos": 0.9928825108009888,
+      "hit": false,
+      "recorded_hit": false
+    },
+    {
+      "id": "paws-17",
+      "recorded": 0.977454,
+      "cos": 0.9774542071581234,
+      "hit": false,
+      "recorded_hit": false
+    },
+    {
+      "id": "paws-18",
+      "recorded": 0.988348,
+      "cos": 0.9883482489169654,
+      "hit": false,
+      "recorded_hit": false
+    },
+    {
+      "id": "paws-19",
+      "recorded": 0.994353,
+      "cos": 0.9943528906928085,
+      "hit": false,
+      "recorded_hit": false
+    },
+    {
+      "id": "paws-20",
+      "recorded": 0.98249,
+      "cos": 0.9824902510089353,
+      "hit": false,
+      "recorded_hit": false
+    },
+    {
+      "id": "gsm-0-twin",
+      "recorded": 0.978702,
+      "cos": 0.9787023634239201,
+      "hit": false,
+      "recorded_hit": false
+    },
+    {
+      "id": "gsm-4-twin",
+      "recorded": 0.997436,
+      "cos": 0.9974357588148145,
+      "hit": false,
+      "recorded_hit": false
+    },
+    {
+      "id": "gsm-4-para",
+      "recorded": 0.978724,
+      "cos": 0.9787237458134698,
+      "hit": false,
+      "recorded_hit": false
+    },
+    {
+      "id": "gsm-6-twin",
+      "recorded": 0.969886,
+      "cos": 0.9698859470577292,
+      "hit": false,
+      "recorded_hit": false
+    },
+    {
+      "id": "gsm-6-para",
+      "recorded": 0.972,
+      "cos": 0.9720002569817315,
+      "hit": false,
+      "recorded_hit": false
+    },
+    {
+      "id": "gsm-10-twin",
+      "recorded": 0.993306,
+      "cos": 0.9933055440433777,
+      "hit": false,
+      "recorded_hit": false
+    },
+    {
+      "id": "gsm-10-para",
+      "recorded": 0.952187,
+      "cos": 0.9521870199235601,
+      "hit": false,
+      "recorded_hit": false
+    },
+    {
+      "id": "gsm-11-twin",
+      "recorded": 0.989247,
+      "cos": 0.9892472570222318,
+      "hit": false,
+      "recorded_hit": false
+    },
+    {
+      "id": "gsm-11-para",
+      "recorded": 0.976025,
+      "cos": 0.9760246663395471,
+      "hit": false,
+      "recorded_hit": false
+    },
+    {
+      "id": "gsm-14-twin",
+      "recorded": 0.993378,
+      "cos": 0.9933780873516654,
+      "hit": false,
+      "recorded_hit": false
+    },
+    {
+      "id": "gsm-16-twin",
+      "recorded": 0.989444,
+      "cos": 0.989444452455861,
+      "hit": false,
+      "recorded_hit": false
+    },
+    {
+      "id": "gsm-20-twin",
+      "recorded": 0.990658,
+      "cos": 0.9906584434375912,
+      "hit": false,
+      "recorded_hit": false
+    },
+    {
+      "id": "gsm-22-para",
+      "recorded": 0.989886,
+      "cos": 0.9898859958080495,
+      "hit": false,
+      "recorded_hit": false
+    },
+    {
+      "id": "gsm-29-para",
+      "recorded": 0.979663,
+      "cos": 0.9796626372187113,
+      "hit": false,
+      "recorded_hit": false
+    },
+    {
+      "id": "gsm-32-para",
+      "recorded": 0.988802,
+      "cos": 0.9888018412036177,
+      "hit": false,
+      "recorded_hit": false
+    },
+    {
+      "id": "gsm-34-para",
+      "recorded": 0.997825,
+      "cos": 0.9978253585865463,
+      "hit": false,
+      "recorded_hit": false
+    }
+  ]
+}

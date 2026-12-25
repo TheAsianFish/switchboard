@@ -135,6 +135,12 @@ func median(xs []float64) float64 {
 	return s[rank(50, len(s))-1]
 }
 
+// LoadM15 reads the outside comparison alone. H2 needs Q1, so its check
+// reads as not run.
+func LoadM15(resultsDir string) (*M15, error) {
+	return loadM15(filepath.Join(resultsDir, M15Dir), nil)
+}
+
 func loadM15(dir string, q1 *Q1) (*M15, error) {
 	m := &M15{}
 	switch err := readJSON(filepath.Join(dir, "meta.json"), &m.Meta); {

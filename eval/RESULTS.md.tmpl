@@ -2037,13 +2037,51 @@ The recording is not made yet. Run `make bench-cache-trace`, then `make results`
 - Each build's own threshold is chosen and scored on the same pairs, as in
   Q3, so the rates there are optimistic for every arm alike.
 - The arms ran on one CPU. int8 kernels differ between instruction sets, so
-  another machine's int8 cosines may differ again; not measured.
+  another machine's int8 cosines may differ again; not measured.{{if $.M16}} The fp16
+  export was tried in a browser on a second machine (M16).{{end}}
 - The native and wasm packages are different ONNX Runtime versions (the
   ones transformers.js pins), so that comparison is between two shipped
   runtimes, not two compilations of one source.
 {{else}}
 Not measured yet. Run `make eval-cache-port` and `make bench-cache-trace`,
 then `make results`.
+{{end}}
+## M16: does the threshold hold in a visitor's browser?
+
+The [showcase page](https://theasianfish.github.io/switchboard/) runs the
+gateway's cache and router as WebAssembly, and embeds what a visitor types
+with the export M14 chose. M14 calibrated the threshold under Node on one
+machine. The page is only honest if a browser gives the same similarities.
+Command: `make bench-site`, raw file in `eval/results/m16-site/`.
+{{with .M16}}
+**Method.** Playwright opens the built page in headless Chromium, types
+M14's {{len .Raw.Pairs}} preloaded pairs into it one after another with the number guard
+off, and reads the similarity and the decision the page shows. M14's figures
+are kept to six decimals, so a difference of up to 0.0000005 is their rounding.
+PLAN.md set the bar at {{.Raw.Bar}} before the page was built.
+
+| Measured in the page | Value |
+|----------------------|------:|
+| Largest difference from M14's recorded similarity | {{.Max}} |
+| Within {{.Raw.Bar}} | {{.Held}} |
+| Pairs that change side of {{.Threshold}} | {{.Changed}} |
+| Embedding one text, median (one thread) | {{.Raw.EmbedMS}} ms |
+| One lookup in the Go WebAssembly, median | {{.Raw.LookupMS}} ms |
+| Page opened to first decision, median of 5, files served locally | {{.Raw.StartMS}} ms |
+| Download before anything is clicked (gzipped) | {{.FirstView.Size}} ({{.FirstView.Gzip}}) |
+| of which the gateway's Go code (gzipped) | {{.Gateway.Size}} ({{.Gateway.Gzip}}) |
+| Further download when a prompt is typed (gzipped) | {{.OnTyping.Size}} ({{.OnTyping.Gzip}}) |
+
+M14's run was on {{if eq .Raw.CPUModel .Raw.RecordedOn}}the same CPU model{{else}}another CPU model ({{.Raw.RecordedOn}}){{end}}, so this
+compares {{if eq .Raw.CPUModel .Raw.RecordedOn}}a browser with Node{{else}}a browser with Node and one processor with another{{end}}. It says nothing about int8, whose
+similarities M14 found to move with the runtime. `make site-check` repeats the check on
+ten pairs, and the page offers it to the visitor, because a phone or an ARM
+laptop has not been measured.
+
+- Hardware: {{.Raw.CPUModel}}, {{.Raw.NumCPU}} logical CPUs, {{.Raw.Browser}}.
+- Commit: `{{.Raw.Commit}}`, run {{.Date}}. Cost: $0.
+{{else}}
+Not measured yet. Run `make bench-site`, then `make results`.
 {{end}}
 ## Unmodified SDKs through the gateway
 

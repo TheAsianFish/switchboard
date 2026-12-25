@@ -75,27 +75,12 @@ func runMain(_ context.Context, args []string, stdout, stderr io.Writer) error {
 		return err
 	}
 	opt := Options{Folds: defaultFolds, Bootstrap: defaultBootstrap, Seed: defaultSeed, Params: DefaultParams}
-	qs, err := readJSONL[Question](*questions)
-	if err != nil {
-		return err
-	}
 	names := strings.Split(*models, ",")
-	labels := map[string][]Label{}
-	for _, m := range names {
-		ls, err := readJSONL[Label](RecordingPath(*recordings, m))
-		if err != nil {
-			return err
-		}
-		labels[m] = ls
-	}
-	embs, err := readJSONL[Embedding](EmbeddingsPath(filepath.Dir(*questions), *embedModel))
+	set, err := LoadSet(*questions, *recordings, *embedModel, names, opt.Params)
 	if err != nil {
 		return err
 	}
-	t, unit, regraded, err := BuildTable(qs, names, labels, embs, opt.Params)
-	if err != nil {
-		return err
-	}
+	t, unit, labels, regraded := set.Table, set.Unit, set.Labels, set.Regraded
 	if regraded > 0 {
 		_, _ = fmt.Fprintf(stdout, "%d recorded grades differ from the current grader; the current grader's are used\n", regraded)
 	}
@@ -219,6 +204,40 @@ func BuildTable(qs []Question, models []string, labels map[string][]Label, embs 
 		return nil, "", 0, fmt.Errorf("%d labels or embeddings are missing (first: %s); run eval/router/label.sh and eval router embed", len(missing), missing[0])
 	}
 	return t, unit, regraded, nil
+}
+
+// Set is the committed eval set with its recordings and embeddings.
+type Set struct {
+	Table *Table
+	// Unit is the cost unit of Table.Cost.
+	Unit   string
+	Labels map[string][]Label
+	// Regraded counts recorded grades the current grader disagrees with;
+	// Table has the current grader's.
+	Regraded int
+}
+
+// LoadSet reads the questions, each model's recording and the embeddings
+// that lie beside the questions.
+func LoadSet(questions, recordings, embedding string, models []string, params map[string]float64) (*Set, error) {
+	qs, err := readJSONL[Question](questions)
+	if err != nil {
+		return nil, err
+	}
+	s := &Set{Labels: map[string][]Label{}}
+	for _, m := range models {
+		if s.Labels[m], err = readJSONL[Label](RecordingPath(recordings, m)); err != nil {
+			return nil, err
+		}
+	}
+	embs, err := readJSONL[Embedding](EmbeddingsPath(filepath.Dir(questions), embedding))
+	if err != nil {
+		return nil, err
+	}
+	if s.Table, s.Unit, s.Regraded, err = BuildTable(qs, models, s.Labels, embs, params); err != nil {
+		return nil, err
+	}
+	return s, nil
 }
 
 // Run cross-validates every variant, computes the baselines, the line and
