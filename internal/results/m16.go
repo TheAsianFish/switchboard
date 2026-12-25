@@ -34,9 +34,9 @@ type M16 struct {
 
 // M16Edge is the rendered check on the pairs nearest the threshold.
 type M16Edge struct {
-	Pairs, From           int
-	Max, Changed, Nearest string
-	Held                  string
+	Pairs                       int
+	From, Max, Changed, Nearest string
+	Held                        string
 }
 
 // M16Download is a set of files' size, as stored and gzipped.
@@ -111,7 +111,7 @@ func loadM16(dir string) (*M16, error) {
 			return nil, fmt.Errorf("results: %s: no pairs near the threshold", dir)
 		}
 		m.Edge = &M16Edge{
-			Pairs: len(e.Pairs), From: e.From, Max: strconv.FormatFloat(e.Max, 'f', 7, 64),
+			Pairs: len(e.Pairs), From: seedCount(e.From), Max: strconv.FormatFloat(e.Max, 'f', 7, 64),
 			Changed: fmt.Sprintf("%d of %d", e.Changed, len(e.Pairs)), Held: yesNo(e.Max <= r.Bar),
 		}
 		m.Edge.Nearest, _ = m16Nearest(e.Pairs, r.Threshold)
@@ -119,7 +119,7 @@ func loadM16(dir string) (*M16, error) {
 	m.Headline = fmt.Sprintf("The cache and router run in a browser tab from a %s download; MiniLM embedded there gives M14's similarities on %d pairs to within %s (bar %s), %s changing side of %s",
 		m.FirstView.Gzip, len(r.Pairs), m.Max, num(r.Bar), m.Changed, m.Threshold)
 	if m.Edge != nil {
-		m.Headline += fmt.Sprintf("; of the %d pairs nearest it (the closest %s away), %s", m.Edge.Pairs, m.Edge.Nearest, m.Edge.Changed)
+		m.Headline += fmt.Sprintf("; among the %d pairs nearest it (the closest %s away), %d change side", m.Edge.Pairs, m.Edge.Nearest, r.Edge.Changed)
 	}
 	return m, nil
 }

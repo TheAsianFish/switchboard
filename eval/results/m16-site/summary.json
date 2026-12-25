@@ -1,8 +1,8 @@
 {
-  "commit": "1f3cfc4",
-  "date": "2026-12-25T12:19:00Z",
+  "commit": "0a1e0d8",
+  "date": "2026-12-25T20:50:07Z",
   "command": "make bench-site",
-  "cpu_model": "Intel(R) Xeon(R) 6973P-C",
+  "cpu_model": "AMD EPYC 7763 64-Core Processor",
   "num_cpu": 4,
   "browser": "Chromium 161.0.8219.4",
   "recorded_on": "AMD EPYC 9V45 96-Core Processor",
@@ -10,14 +10,14 @@
   "bar": 0.0005,
   "max_difference": 4.89e-7,
   "changed_side": 0,
-  "start_ms_median": 155,
-  "lookup_ms_median": 0.3,
-  "embed_ms_median": 31.5,
+  "start_ms_median": 217,
+  "lookup_ms_median": 0.5,
+  "embed_ms_median": 35.5,
   "first_view": [
     {
       "file": "gateway.wasm",
       "bytes": 12632043,
-      "gzip_bytes": 3176501
+      "gzip_bytes": 3176505
     },
     {
       "file": "data/cache.json",
@@ -317,5 +317,153 @@
       "hit": false,
       "recorded_hit": false
     }
-  ]
+  ],
+  "edge": {
+    "each_side": 10,
+    "from": 8815,
+    "max_difference": 4.8e-7,
+    "changed_side": 0,
+    "pairs": [
+      {
+        "id": "paws-6849",
+        "recorded": 0.998867,
+        "cos": 0.9988670625618923,
+        "hit": false,
+        "recorded_hit": false
+      },
+      {
+        "id": "paws-5916",
+        "recorded": 0.998867,
+        "cos": 0.9988674630531621,
+        "hit": false,
+        "recorded_hit": false
+      },
+      {
+        "id": "paws-5067",
+        "recorded": 0.998868,
+        "cos": 0.9988675199799366,
+        "hit": false,
+        "recorded_hit": false
+      },
+      {
+        "id": "paws-7118",
+        "recorded": 0.998876,
+        "cos": 0.9988759820890679,
+        "hit": false,
+        "recorded_hit": false
+      },
+      {
+        "id": "paws-2177",
+        "recorded": 0.998878,
+        "cos": 0.9988784023823085,
+        "hit": false,
+        "recorded_hit": false
+      },
+      {
+        "id": "paws-5305",
+        "recorded": 0.99888,
+        "cos": 0.9988796816047223,
+        "hit": false,
+        "recorded_hit": false
+      },
+      {
+        "id": "paws-209",
+        "recorded": 0.998885,
+        "cos": 0.9988850635462165,
+        "hit": false,
+        "recorded_hit": false
+      },
+      {
+        "id": "paws-6031",
+        "recorded": 0.998886,
+        "cos": 0.9988857623030357,
+        "hit": false,
+        "recorded_hit": false
+      },
+      {
+        "id": "paws-2352",
+        "recorded": 0.998887,
+        "cos": 0.998887239944273,
+        "hit": false,
+        "recorded_hit": false
+      },
+      {
+        "id": "paws-6798",
+        "recorded": 0.998892,
+        "cos": 0.9988918931348635,
+        "hit": false,
+        "recorded_hit": false
+      },
+      {
+        "id": "gsm-324-twin",
+        "recorded": 0.998904,
+        "cos": 0.9989040011869411,
+        "hit": true,
+        "recorded_hit": true
+      },
+      {
+        "id": "paws-2524",
+        "recorded": 0.998918,
+        "cos": 0.9989184314609132,
+        "hit": true,
+        "recorded_hit": true
+      },
+      {
+        "id": "paws-3443",
+        "recorded": 0.998922,
+        "cos": 0.9989222442690434,
+        "hit": true,
+        "recorded_hit": true
+      },
+      {
+        "id": "paws-987",
+        "recorded": 0.998926,
+        "cos": 0.9989258079328055,
+        "hit": true,
+        "recorded_hit": true
+      },
+      {
+        "id": "paws-579",
+        "recorded": 0.99893,
+        "cos": 0.9989301736948073,
+        "hit": true,
+        "recorded_hit": true
+      },
+      {
+        "id": "gsm-349-twin",
+        "recorded": 0.998937,
+        "cos": 0.9989367351765877,
+        "hit": true,
+        "recorded_hit": true
+      },
+      {
+        "id": "paws-5892",
+        "recorded": 0.998956,
+        "cos": 0.9989555975288194,
+        "hit": true,
+        "recorded_hit": true
+      },
+      {
+        "id": "paws-4082",
+        "recorded": 0.998969,
+        "cos": 0.9989686511463651,
+        "hit": true,
+        "recorded_hit": true
+      },
+      {
+        "id": "gsm-654-twin",
+        "recorded": 0.998983,
+        "cos": 0.9989828137191946,
+        "hit": true,
+        "recorded_hit": true
+      },
+      {
+        "id": "paws-1378",
+        "recorded": 0.998992,
+        "cos": 0.9989916713239574,
+        "hit": true,
+        "recorded_hit": true
+      }
+    ]
+  }
 }

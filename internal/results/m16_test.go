@@ -38,14 +38,14 @@ func TestM16(t *testing.T) {
 		t.Errorf("edge %+v from a run without one", m.Edge)
 	}
 	write(`{"threshold": 0.9989, "bar": 0.0005, "pairs": [{"id": "a", "recorded": 0.9}],
-		"edge": {"from": 50, "max_difference": 0.0000004, "changed_side": 1, "pairs": [{"id": "c", "recorded": 0.998892}, {"id": "d", "recorded": 0.998904}]}}`)
+		"edge": {"from": 5000, "max_difference": 0.0000004, "changed_side": 1, "pairs": [{"id": "c", "recorded": 0.998892}, {"id": "d", "recorded": 0.998904}]}}`)
 	if m, err = loadM16(dir); err != nil {
 		t.Fatal(err)
 	}
-	if e := m.Edge; e == nil || *e != (M16Edge{Pairs: 2, From: 50, Max: "0.0000004", Changed: "1 of 2", Nearest: "0.000004", Held: "yes"}) {
+	if e := m.Edge; e == nil || *e != (M16Edge{Pairs: 2, From: "5,000", Max: "0.0000004", Changed: "1 of 2", Nearest: "0.000004", Held: "yes"}) {
 		t.Errorf("edge %+v", e)
 	}
-	if want := "; of the 2 pairs nearest it (the closest 0.000004 away), 1 of 2"; !strings.HasSuffix(m.Headline, want) {
+	if want := "; among the 2 pairs nearest it (the closest 0.000004 away), 1 change side"; !strings.HasSuffix(m.Headline, want) {
 		t.Errorf("headline %q", m.Headline)
 	}
 	write(`{"pairs": [{"id": "a"}], "edge": {"pairs": []}}`)
