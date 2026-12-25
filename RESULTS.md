@@ -2340,8 +2340,8 @@ PLAN.md set the bar at 0.0005 before the page was built.
 | Within 0.0005 | yes |
 | Pairs that change side of 0.9989 | 0 of 32 |
 | Embedding one text, median (one thread) | 31.5 ms |
-| One lookup in the Go WebAssembly, median | 0.4 ms |
-| Page opened to first decision, median of 5, files served locally | 169 ms |
+| One lookup in the Go WebAssembly, median | 0.3 ms |
+| Page opened to first decision, median of 5, files served locally | 155 ms |
 | Download before anything is clicked (gzipped) | 13.1 MB (3.5 MB) |
 | of which the gateway's Go code (gzipped) | 12.6 MB (3.2 MB) |
 | Further download when a prompt is typed (gzipped) | 60.8 MB (45.7 MB) |
@@ -2353,7 +2353,7 @@ ten pairs, and the page offers it to the visitor, because a phone or an ARM
 laptop has not been measured.
 
 - Hardware: Intel(R) Xeon(R) 6973P-C, 4 logical CPUs, Chromium 161.0.8219.4.
-- Commit: `4438ecd`, run 2026-12-25. Cost: $0.
+- Commit: `1f3cfc4`, run 2026-12-25. Cost: $0.
 
 ## Unmodified SDKs through the gateway
 

@@ -1,6 +1,6 @@
 {
-  "commit": "4438ecd",
-  "date": "2026-12-25T12:04:10Z",
+  "commit": "1f3cfc4",
+  "date": "2026-12-25T12:19:00Z",
   "command": "make bench-site",
   "cpu_model": "Intel(R) Xeon(R) 6973P-C",
   "num_cpu": 4,
@@ -10,14 +10,14 @@
   "bar": 0.0005,
   "max_difference": 4.89e-7,
   "changed_side": 0,
-  "start_ms_median": 169,
-  "lookup_ms_median": 0.4,
+  "start_ms_median": 155,
+  "lookup_ms_median": 0.3,
   "embed_ms_median": 31.5,
   "first_view": [
     {
       "file": "gateway.wasm",
       "bytes": 12632043,
-      "gzip_bytes": 3176499
+      "gzip_bytes": 3176501
     },
     {
       "file": "data/cache.json",
@@ -35,9 +35,9 @@
       "gzip_bytes": 44735
     },
     {
-      "file": "assets/index-BFoMz-az.js",
-      "bytes": 23758,
-      "gzip_bytes": 9577
+      "file": "assets/index-BCveGo5A.js",
+      "bytes": 23798,
+      "gzip_bytes": 9587
     },
     {
       "file": "wasm_exec.js",
@@ -77,9 +77,9 @@
       "gzip_bytes": 207149
     },
     {
-      "file": "assets/embedder-U5m8AQQg.js",
-      "bytes": 500992,
-      "gzip_bytes": 142088
+      "file": "assets/embedder-DvDhvup2.js",
+      "bytes": 501427,
+      "gzip_bytes": 142245
     },
     {
       "file": "model/Xenova/all-MiniLM-L6-v2/config.json",
