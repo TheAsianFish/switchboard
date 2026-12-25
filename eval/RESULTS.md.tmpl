@@ -2072,6 +2072,20 @@ PLAN.md set the bar at {{.Raw.Bar}} before the page was built.
 | of which the gateway's Go code (gzipped) | {{.Gateway.Size}} ({{.Gateway.Gzip}}) |
 | Further download when a prompt is typed (gzipped) | {{.OnTyping.Size}} ({{.OnTyping.Gzip}}) |
 
+The third row could hardly have failed on those pairs, which were picked
+to read well: the one nearest the threshold (`{{.NearestID}}`) sits {{.Nearest}} from
+it, further than the bar.{{with .Edge}} So the run also types the {{.Pairs}} pairs nearest
+{{$.M16.Threshold}} among the {{.From}} that M14 embedded and the exact cache would not
+answer, half just under it and half at or just over:
+
+| The {{.Pairs}} pairs nearest the threshold | Value |
+|----------------------------------|------:|
+| Nearest one's distance from {{$.M16.Threshold}} | {{.Nearest}} |
+| Largest difference from M14's recorded similarity | {{.Max}} |
+| Pairs that change side of {{$.M16.Threshold}} | {{.Changed}} |
+{{else}} Pairs chosen for being near the threshold would test the
+decision itself.
+{{end}}
 M14's run was on {{if eq .Raw.CPUModel .Raw.RecordedOn}}the same CPU model{{else}}another CPU model ({{.Raw.RecordedOn}}){{end}}, so this
 compares {{if eq .Raw.CPUModel .Raw.RecordedOn}}a browser with Node{{else}}a browser with Node and one processor with another{{end}}. It says nothing about int8, whose
 similarities M14 found to move with the runtime. `make site-check` repeats the check on

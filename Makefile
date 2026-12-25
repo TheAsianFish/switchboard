@@ -56,7 +56,7 @@ site: site-assets ## build the showcase page into site/dist (Go and Node 22+)
 site-check: site ## typecheck, lint and Playwright (Chromium) against the built showcase page
 	cd site && npm run typecheck && npm run lint && npx playwright install chromium-headless-shell && npm test
 
-bench-site: site ## M16: the page's download sizes, and M14's 32 pairs embedded by the page in Chromium (about 15 seconds after the build)
+bench-site: site ## M16: the page's download sizes, and the page's 32 pairs, then the 20 of M14's nearest the threshold, embedded by the page in Chromium (about half a minute after the build)
 	cd site && npx playwright install chromium chromium-headless-shell && node scripts/measure.mjs
 
 # With SWITCHBOARD_TEST_REDIS_URL set, the LOADING tests (internal/redistest)

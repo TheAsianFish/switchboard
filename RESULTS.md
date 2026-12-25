@@ -2346,6 +2346,11 @@ PLAN.md set the bar at 0.0005 before the page was built.
 | of which the gateway's Go code (gzipped) | 12.6 MB (3.2 MB) |
 | Further download when a prompt is typed (gzipped) | 60.8 MB (45.7 MB) |
 
+The third row could hardly have failed on those pairs, which were picked
+to read well: the one nearest the threshold (`paws-8`) sits 0.001029 from
+it, further than the bar. Pairs chosen for being near the threshold would test the
+decision itself.
+
 M14's run was on another CPU model (AMD EPYC 9V45 96-Core Processor), so this
 compares a browser with Node and one processor with another. It says nothing about int8, whose
 similarities M14 found to move with the runtime. `make site-check` repeats the check on
