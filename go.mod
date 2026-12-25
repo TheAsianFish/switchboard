@@ -2,6 +2,9 @@ module github.com/TheAsianFish/switchboard
 
 go 1.27
 
+// Some npm packages ship Go sources, which ./... would vet and test.
+ignore ./site/node_modules
+
 require (
 	github.com/alicebob/miniredis/v2 v2.40.0
 	github.com/anthropics/anthropic-sdk-go v1.84.0
