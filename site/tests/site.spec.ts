@@ -131,6 +131,19 @@ test('the model embeds in the page as it did in the recording, and typed prompts
   expect(problems).toEqual([]);
 });
 
+for (const [what, glob] of [['model', '**/*.onnx'], ['tokenizer', '**/tokenizer.json'], ['runtime', '**/ort-wasm*.wasm']] as const) {
+  test(`a failed ${what} download says so and can be retried`, async ({ page }) => {
+    await open(page);
+    await page.route(glob, (r) => r.fulfill({ status: 503 }));
+    await page.getByRole('button', { name: 'Write your own' }).click();
+    await page.getByRole('button', { name: 'Look it up' }).click();
+    await expect(page.locator('#embed-status')).toContainText('could not be downloaded (HTTP 503)');
+    await page.unroute(glob);
+    await page.getByRole('button', { name: 'Look it up' }).click();
+    await expect(page.locator('#embed-status')).toContainText('Embedded both here', { timeout: 45_000 });
+  });
+}
+
 test('a phone-width page does not scroll sideways', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await open(page);

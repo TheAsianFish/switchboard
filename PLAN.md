@@ -1898,7 +1898,9 @@ Changes made while building:
     result at the same target beside each choice.
   - transformers.js requests each model file twice, dropping the first reply;
     with the 45 MB file Chromium then failed the second request in the smoke
-    test. The page downloads each file once and hands it over.
+    test. The page downloads each file once and hands it over, all of them
+    before the runtime starts: a runtime whose first start failed refuses
+    every later one, so a retry after an HTTP 503 needed a reload.
   - MeanCache's two quoted figures are the only outside numbers not read from
     `eval/results/`; a test holds them to RESULTS.md's text.
   - Added: `make bench-site`, so the comparison with M14's cosines is a
