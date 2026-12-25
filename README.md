@@ -686,6 +686,10 @@ Releases: `make dist` builds the archives, `make check-install` checks the
   stalls after its first token, and non-streamed requests, which only the
   provider's whole-call `timeout` bounds; an idle-gap timeout between
   tokens would cover the first.
+- Hedging with slow replies more and less common than Q4's 5%: the hedge
+  delay is the p95 of recent first-token times, so it is only early enough
+  while fewer than one reply in twenty is slow. A cap on the delay is the
+  change to test.
 - Q4 against Claude, and the router's Claude candidates (both need an API
   key; RESULTS.md lists the commands and the estimated cost).
 - Pass `traceparent` on to providers.
